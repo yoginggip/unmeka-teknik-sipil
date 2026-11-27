@@ -260,7 +260,7 @@ function mountLayout() {
       </div>
       <div><h4>Program Studi</h4><ul>${PAGES.slice(1, 5).map(([h, t]) => `<li><a href="${BASE}${h}">${t}</a></li>`).join("")}<li><a href="${BASE}penelitian.html">Penelitian</a></li><li><a href="${BASE}galeri.html">Galeri</a></li></ul></div>
       <div><h4>Akademik</h4><ul><li><a href="${BASE}akademik.html">Kurikulum</a></li><li><a href="${BASE}rps.html">RPS Mata Kuliah</a></li><li><a href="${BASE}tugas-akhir.html">Kerja Praktik dan Tugas Akhir</a></li><li><a href="${s.kalender}" target="_blank" rel="noopener">Kalender Akademik</a></li><li><a href="${BASE}unduhan.html">Unduhan Dokumen</a></li></ul></div>
-      <div><h4>Informasi</h4><ul><li><a href="${BASE}pmb.html">Pendaftaran</a></li><li><a href="${BASE}pengumuman.html">Pengumuman</a></li><li><a href="${BASE}berita.html">Berita</a></li><li><a href="${BASE}karier.html">Karier dan Lowongan</a></li><li><a href="${BASE}minigame.html">Mini Game</a></li><li><a href="${s.ejournal}" target="_blank" rel="noopener">E-Journal</a></li><li><a href="${s.web}" target="_blank" rel="noopener">unmeka.ac.id</a></li></ul></div>
+      <div><h4>Informasi</h4><ul><li><a href="${BASE}pmb.html">Pendaftaran</a></li><li><a href="${BASE}pengumuman.html">Pengumuman</a></li><li><a href="${BASE}berita.html">Berita</a></li><li><a href="${BASE}karier.html">Karier dan Lowongan</a></li><li><a href="${BASE}minigame.html">Simulasi</a></li><li><a href="${s.ejournal}" target="_blank" rel="noopener">E-Journal</a></li><li><a href="${s.web}" target="_blank" rel="noopener">unmeka.ac.id</a></li></ul></div>
     </div>
     <div class="f-bottom"><span>&copy; ${new Date().getFullYear()} Program Studi Teknik Sipil, ${s.univ}. Seluruh hak cipta dilindungi.</span><a class="f-admin" href="${BASE}admin/index.html">${ic("user")}Masuk Admin</a><span class="f-mark">Universitas Nusa Megarkencana &middot; Yogyakarta</span></div>
   </div></footer>
@@ -289,7 +289,8 @@ function initSearch() {
   const idx = [
     ...PAGES.map(([h, t]) => ({ t, s: "Halaman", h, i: "file" })),
     { t: "Pendaftaran Mahasiswa Baru", s: "Halaman", h: "pmb.html", i: "cap" },
-    { t: "Uji Jembatan (mini game)", s: "Halaman", h: "jembatan.html", i: "bridge" },
+    { t: "Simulasi Interaktif Teknik Sipil", s: "Halaman", h: "minigame.html", i: "layers" },
+    { t: "Uji Jembatan (Simulasi)", s: "Halaman", h: "jembatan.html", i: "bridge" },
     ...getDosen().map(d => ({ t: d.nama, s: "Dosen", h: "dosen.html?id=" + d.id, i: "user" })),
     ...getBerita().map(b => ({ t: b.judul, s: "Berita", h: "berita.html?id=" + b.id, i: "news" })),
     ...getPengumuman().map(p => ({ t: p.judul, s: "Pengumuman", h: "pengumuman.html?id=" + p.id, i: "bell" })),
@@ -410,7 +411,7 @@ const MINIGAMES = [
   { h: "minigame.html#uji-gempa", i: "building", t: "Simulator Gempa", d: "Guncang gedung dengan berbagai kekuatan gempa dan bandingkan teknologi peredam getaran.", tag: "Dinamika struktur" },
   { h: "minigame.html#build", i: "hardhat", t: "Tahapan Proyek", d: "Gulir untuk membangun gedung dari patok pertama hingga serah terima, lengkap dengan bidang ilmu di tiap tahap.", tag: "Manajemen konstruksi" },
 ];
-const mgCard = g => `<a class="card mg-card reveal" href="${g.h}"><span class="ci">${ic(g.i)}</span><span class="tag">${g.tag}</span><h3>${g.t}</h3><p>${g.d}</p><span class="link">Mainkan ${ic("arrow")}</span></a>`;
+const mgCard = g => `<a class="card mg-card reveal" href="${g.h}"><span class="ci">${ic(g.i)}</span><span class="tag">${g.tag}</span><h3>${g.t}</h3><p>${g.d}</p><span class="link">Coba Simulasi ${ic("arrow")}</span></a>`;
 const annItem = p => { const d = new Date(p.tanggal + "T00:00:00"); return `<a class="ann reveal${p.penting ? " hot" : ""}" href="pengumuman.html?id=${p.id}"><time datetime="${p.tanggal}"><b>${d.getDate()}</b>${BULAN[d.getMonth()].slice(0, 3)} ${d.getFullYear()}</time><span class="ann-b"><span class="ann-k">${esc(p.kategori)}${p.penting ? "<em>Penting</em>" : ""}</span><b>${esc(p.judul)}</b></span>${ic("arrow")}</a>`; };
 const newsCard = b => `<a class="card news-card reveal" href="berita.html?id=${b.id}"><div class="thumb">${thumb(b)}</div><div class="body"><div class="meta"><span class="tag">${esc(b.kategori)}</span><span>${fmtDate(b.tanggal)}</span></div><h3>${esc(b.judul)}</h3><p>${esc(b.ringkas)}</p></div></a>`;
 
