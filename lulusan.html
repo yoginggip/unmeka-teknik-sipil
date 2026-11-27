@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Profil Lulusan dan CPL | Program Studi Teknik Sipil UNMEKA</title>
-<meta name="description" content="Profil lulusan dan capaian pembelajaran lulusan Program Studi Teknik Sipil UNMEKA.">
+<meta name="description" content="Prospek karier, profil lulusan, keahlian industri, dan capaian pembelajaran lulusan Program Studi Teknik Sipil UNMEKA.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Teknik Sipil UNMEKA">
 <meta property="og:title" content="Profil Lulusan dan CPL | Program Studi Teknik Sipil UNMEKA">
-<meta property="og:description" content="Profil lulusan dan capaian pembelajaran lulusan Program Studi Teknik Sipil UNMEKA.">
+<meta property="og:description" content="Prospek karier, profil lulusan, keahlian industri, dan capaian pembelajaran lulusan Program Studi Teknik Sipil UNMEKA.">
 <meta property="og:url" content="https://yoginggip.github.io/unmeka-teknik-sipil/lulusan.html">
 <meta property="og:image" content="https://yoginggip.github.io/unmeka-teknik-sipil/assets/img/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -21,36 +21,191 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=20261117h3">
+<style>
+/* Strip highlight prospek */
+.lu-strip{background:#fff;border-bottom:1px solid var(--line)}
+.lu-strip ul{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:22px 0}
+@media(max-width:860px){.lu-strip ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.lu-strip ul{grid-template-columns:1fr}}
+.lu-strip li{display:flex;align-items:center;gap:14px;padding:8px 4px}
+.lu-strip .lu-ic{width:44px;height:44px;border-radius:12px;background:var(--navy-50);color:var(--navy-800);display:grid;place-items:center;flex-shrink:0}
+.lu-strip b{display:block;font-size:1.12rem;color:var(--ink);line-height:1.2}
+.lu-strip small{display:block;font-size:.82rem;color:var(--muted);margin-top:2px}
+
+/* Kartu profil lulusan berfoto editorial */
+.pl-card{display:flex;flex-direction:column;padding:0;overflow:hidden;border-radius:16px;transition:transform .22s,box-shadow .22s}
+.pl-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.pl-media{position:relative;aspect-ratio:16/10;background:var(--navy-900);overflow:hidden}
+.pl-media img{width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
+.pl-card:hover .pl-media img{transform:scale(1.05)}
+.pl-no{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:99px;background:rgba(7,19,49,.82);color:var(--yellow);font-size:.74rem;font-weight:800;letter-spacing:.04em;backdrop-filter:blur(6px)}
+.pl-ilus{position:absolute;right:10px;bottom:10px;padding:3px 9px;border-radius:99px;background:rgba(7,19,49,.72);color:#e2e8f0;font-size:.68rem;font-weight:600;backdrop-filter:blur(4px)}
+.pl-body{display:flex;flex-direction:column;flex:1;padding:22px 24px 24px}
+.pl-body h3{font-size:1.14rem;color:var(--ink);margin:0 0 8px}
+.pl-body p{font-size:.92rem;color:var(--muted);line-height:1.65;margin:0 0 16px;flex:1}
+.pl-roles{display:flex;flex-wrap:wrap;gap:6px;padding-top:14px;border-top:1px solid var(--line)}
+.pl-roles span{font-size:.74rem;font-weight:600;color:var(--navy-800);background:var(--navy-50);padding:4px 10px;border-radius:99px}
+
+/* Keahlian & software industri */
+.sk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:960px){.sk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sk-grid{grid-template-columns:1fr}}
+.sk-card{display:flex;align-items:flex-start;gap:14px;padding:20px 22px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.sk-card .ci{margin:0;flex-shrink:0;width:44px;height:44px}
+.sk-card h3{font-size:1rem;margin:0 0 4px;color:var(--ink)}
+.sk-card p{font-size:.86rem;color:var(--muted);margin:0;line-height:1.55}
+
+/* Sektor tempat kerja */
+.sec-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media(max-width:1040px){.sec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.sec-grid{grid-template-columns:1fr}}
+.sec-card{background:#fff;border:1px solid var(--line);border-top:3px solid var(--navy-800);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.sec-card:nth-child(even){border-top-color:var(--yellow)}
+.sec-card .ci{margin:0 0 4px;width:42px;height:42px}
+.sec-card h3{font-size:1.02rem;color:var(--ink);margin:0}
+.sec-card p{font-size:.86rem;color:var(--muted);margin:0;line-height:1.6}
+
+/* Banner CTA promosi */
+.lu-cta{position:relative;overflow:hidden;border-radius:20px;padding:42px 44px;background:linear-gradient(135deg,var(--navy-950),var(--navy-800) 68%,#1a3d87);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;box-shadow:var(--shadow-lg)}
+.lu-cta::after{content:"";position:absolute;right:-50px;bottom:-60px;width:240px;height:240px;border-radius:50%;border:2px solid rgba(245,194,25,.24);pointer-events:none}
+.lu-cta-t{position:relative;z-index:1;max-width:600px}
+.lu-cta-t .label{color:var(--yellow);margin-bottom:8px}
+.lu-cta-t h2{color:#fff;font-size:clamp(1.45rem,2.6vw,2rem);margin:0 0 10px}
+.lu-cta-t p{color:#c9d3ea;font-size:.96rem;margin:0}
+.lu-cta-a{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:640px){.lu-cta{padding:28px 22px}}
+</style>
 </head>
 <body>
 <div id="site-header"></div>
 <main id="main">
 <section class="page-head"><div class="bg" style="background-image:url(assets/img/web/page-title-bg-sipil.jpg)"></div><div class="container">
   <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Beranda</a><span aria-hidden="true">/</span><span>Akademik</span><span aria-hidden="true">/</span><span>Profil Lulusan dan CPL</span></nav>
-  <h1>Profil Lulusan dan Capaian Pembelajaran</h1>
-  <p>Peran lulusan di dunia kerja dan kemampuan yang dicapai setelah menyelesaikan studi.</p>
+  <h1>Profil Lulusan dan Prospek Karier</h1>
+  <p>Menyiapkan Sarjana Teknik (S.T.) yang siap merancang, membangun, dan memimpin proyek infrastruktur masa depan.</p>
 </div></section>
+
+<div class="lu-strip"><div class="container"><ul id="lu-strip"></ul></div></div>
+
 <section class="section" id="lulusan">
   <div class="container">
-    <div class="sec-head reveal"><div><span class="label">Profil Lulusan</span><h2 class="h2">Peran lulusan di dunia kerja</h2><p class="lead">Lulusan Sarjana Teknik Sipil disiapkan untuk berkarier pada peran berikut.</p></div></div>
+    <div class="sec-head sec-c reveal">
+      <div>
+        <span class="label">Profil Lulusan</span>
+        <h2 class="h2">Jalur karier insinyur <em class="ac dk">Teknik Sipil.</em></h2>
+        <p class="lead">Lulusan Program Studi S1 Teknik Sipil UNMEKA dibekali kompetensi untuk berkarier di berbagai peran strategis dunia konstruksi dan infrastruktur.</p>
+      </div>
+    </div>
     <div class="grid g3" id="pl-list"></div>
-    <div class="sec-head reveal" style="margin-top:64px"><div><span class="label">Capaian Pembelajaran Lulusan</span><h2 class="h2">Kemampuan yang dicapai lulusan</h2><p class="lead">Capaian pembelajaran lulusan (CPL) dikelompokkan dalam empat aspek sesuai Standar Nasional Pendidikan Tinggi.</p></div></div>
+  </div>
+</section>
+
+<section class="section soft" id="keahlian">
+  <div class="container">
+    <div class="sec-head sec-c reveal">
+      <div>
+        <span class="label">Kompetensi Siap Kerja</span>
+        <h2 class="h2">Keahlian &amp; perangkat lunak <em class="ac dk">industri.</em></h2>
+        <p class="lead">Pembelajaran memadukan dasar rekayasa sipil, praktikum laboratorium, serta penguasaan perangkat lunak profesional.</p>
+      </div>
+    </div>
+    <div class="sk-grid" id="sk-list"></div>
+  </div>
+</section>
+
+<section class="section" id="sektor">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div>
+        <span class="label">Peluang Kerja</span>
+        <h2 class="h2">Sektor tempat berkarya lulusan</h2>
+        <p class="lead">Kebutuhan tenaga insinyur sipil terus tumbuh seiring pembangunan gedung, jalan, jembatan, dan infrastruktur air di Indonesia.</p>
+      </div>
+      <a class="btn btn-outline" href="karier.html">Lihat lowongan &amp; magang <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+    <div class="sec-grid" id="sec-list"></div>
+  </div>
+</section>
+
+<section class="section soft" id="cpl-sec">
+  <div class="container">
+    <div class="sec-head reveal">
+      <div>
+        <span class="label">Capaian Pembelajaran Lulusan</span>
+        <h2 class="h2">Kemampuan yang dicapai lulusan</h2>
+        <p class="lead">Capaian pembelajaran lulusan (CPL) disusun dalam empat aspek sesuai Standar Nasional Pendidikan Tinggi (SN-DIKTI).</p>
+      </div>
+    </div>
     <p class="job-note" id="cpl-note"></p>
     <div class="cpl" id="cpl"></div>
   </div>
 </section>
 
+<section class="section">
+  <div class="container">
+    <div class="lu-cta reveal">
+      <div class="lu-cta-t">
+        <span class="label">Mulai Langkahmu di UNMEKA</span>
+        <h2>Siap membangun karier sebagai Sarjana Teknik Sipil?</h2>
+        <p>Tersedia 6 jalur pendaftaran termasuk KIP-Kuliah, Prestasi Raport, hingga Kelas Karyawan. Pelajari kurikulum atau daftar sekarang.</p>
+      </div>
+      <div class="lu-cta-a">
+        <a class="btn btn-primary" href="pmb.html">Informasi Pendaftaran <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-light" href="akademik.html">Jelajahi Kurikulum</a>
+      </div>
+    </div>
+  </div>
+</section>
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261117h3"></script>
+<script src="assets/js/app.js?v=20261117h4"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
 window.pageInit = function () {
   const { profil, cpl } = getLulusan();
-  $("#pl-list").innerHTML = profil.map(p => `<div class="card reveal"><div class="ci">${ic(p.icon || "briefcase")}</div><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></div>`).join("");
-  $("#cpl-note").innerHTML = `${ic("info")}<span>Profil lulusan dan rumusan CPL berikut dapat diperbarui melalui panel admin (Kelola Halaman) mengikuti dokumen kurikulum resmi program studi.</span>`;
+
+  $("#lu-strip").innerHTML = [
+    ["award", "Sarjana Teknik (S.T.)", "Gelar lulusan program S1"],
+    ["calendar", "8 Semester", "Masa studi normal (4 tahun)"],
+    ["briefcase", `${profil.length} Jalur Karier`, "Dari perencana hingga wirausaha"],
+    ["layers", "5 Bidang Keahlian", "Struktur, Geoteknik, Transport, Air, MK"],
+  ].map(([i, b, s]) => `<li><span class="lu-ic">${ic(i)}</span><div><b>${b}</b><small>${s}</small></div></li>`).join("");
+
+  $("#pl-list").innerHTML = profil.map((p, idx) => {
+    const isIlus = !/^data:/.test(p.foto || "") && (p.foto || "").startsWith("lulusan/");
+    return `<article class="card pl-card reveal">
+      <div class="pl-media">
+        <img src="${SRC(p.foto || "web/prodi-sipil.jpg")}" alt="${isIlus ? "Ilustrasi profesi " : ""}${esc(p.t)}" loading="lazy">
+        <span class="pl-no">0${idx + 1}</span>
+        ${isIlus ? '<span class="pl-ilus">Ilustrasi profesi</span>' : ""}
+      </div>
+      <div class="pl-body">
+        <h3>${esc(p.t)}</h3>
+        <p>${esc(p.d)}</p>
+        <div class="pl-roles">${(p.roles || []).map(r => `<span>${esc(r)}</span>`).join("")}</div>
+      </div>
+    </article>`;
+  }).join("");
+
+  $("#sk-list").innerHTML = [
+    ["monitor", "CAD & Pemodelan BIM", "Penggambaran teknik dengan AutoCAD dan pengenalan Building Information Modeling (BIM) untuk proyek modern."],
+    ["bridge", "Analisis & Desain Struktur", "Perancangan struktur gedung bertulang, baja, jembatan, dan bangunan tahan gempa sesuai standar SNI."],
+    ["ruler", "Survei & Pemetaan Lapangan", "Pengukuran sipat datar, poligon, dan pemetaan topografi menggunakan peralatan ukur modern."],
+    ["flask", "Pengujian Laboratorium", "Uji mutu beton, agregat, mekanika tanah untuk pondasi, serta pengamatan aliran di lab hidrolika."],
+    ["clipboard", "Estimasi RAB & Manajemen Proyek", "Perhitungan volume pekerjaan, penyusunan RAB, penjadwalan proyek, serta penerapan K3 konstruksi."],
+    ["road", "Jalan, Transportasi & Keairan", "Perencanaan geometrik dan perkerasan jalan, rekayasa lalu lintas, drainase, serta bangunan air."],
+  ].map(([i, t, d]) => `<div class="sk-card reveal"><span class="ci">${ic(i)}</span><div><h3>${t}</h3><p>${d}</p></div></div>`).join("");
+
+  $("#sec-list").innerHTML = [
+    ["hardhat", "BUMN Karya & Kontraktor", "Perusahaan konstruksi nasional dan swasta untuk proyek gedung bertingkat, jalan tol, bandara, dan jembatan."],
+    ["ruler", "Konsultan Perencana & Pengawas", "Biro rekayasa teknik yang menangani desain struktur, studi kelayakan, audit bangunan, dan supervisi proyek."],
+    ["building", "Instansi Pemerintah", "Kementerian PUPR, Dinas Pekerjaan Umum, Bappeda, serta instansi pengelola infrastruktur daerah dan pusat."],
+    ["briefcase", "Developer & Wirausaha", "Pengembang properti dan perumahan, penyedia material konstruksi, atau mendirikan jasa kontraktor sendiri."],
+  ].map(([i, t, d]) => `<div class="sec-card reveal"><span class="ci">${ic(i)}</span><h3>${t}</h3><p>${d}</p></div>`).join("");
+
+  $("#cpl-note").innerHTML = `${ic("info")}<span>Profil lulusan dan rumusan CPL dapat diperbarui sewaktu-waktu melalui panel admin (Kelola Halaman) mengikuti dokumen kurikulum resmi program studi.</span>`;
   let n = 0;
   $("#cpl").innerHTML = cpl.map(g => `<div class="card reveal"><h3>${ic("check")}${esc(g.a)}</h3><ol>${g.items.map(t => `<li><code>CPL-${String(++n).padStart(2, "0")}</code><span>${esc(t)}</span></li>`).join("")}</ol></div>`).join("");
 };

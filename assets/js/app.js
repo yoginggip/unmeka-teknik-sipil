@@ -49,7 +49,24 @@ const unduhanSeed = () => D.unduhan.map((x, i) => ({ id: i + 1, ...x, file: null
 const getUnduhan = () => store.get("admin_unduhan", null) || unduhanSeed();
 const getLab = () => store.get("admin_lab", null) || D.lab;
 const getPrestasi = () => store.get("admin_prestasi", null) || D.prestasi.map((p, i) => ({ id: i + 1, ...p }));
-const getLulusan = () => store.get("admin_lulusan", null) || { profil: D.profilLulusan.map(p => ({ ...p })), cpl: D.cpl.map(c => ({ a: c.a, items: [...c.items] })) };
+const LULUSAN_META = [
+  { foto: "lulusan/perencana.webp", roles: ["Structural Engineer", "BIM Modeler", "Drafter Struktur"] },
+  { foto: "lulusan/pelaksana.webp", roles: ["Site Engineer", "Pelaksana Lapangan", "QC / QA Konstruksi"] },
+  { foto: "lulusan/pengawas.webp", roles: ["Konsultan Pengawas", "Inspector Lapangan", "Geotechnical Engineer"] },
+  { foto: "lulusan/manajer.webp", roles: ["Project Manager", "Quantity Surveyor", "Site Manager"] },
+  { foto: "lulusan/peneliti.webp", roles: ["Peneliti Rekayasa", "Dosen / Akademisi", "Analis Laboratorium"] },
+  { foto: "lulusan/wirausaha.webp", roles: ["Kontraktor Mandiri", "Konsultan Jasa Teknik", "Developer Properti"] },
+];
+const getLulusan = () => {
+  const saved = store.get("admin_lulusan", null);
+  const baseProfil = (saved?.profil || D.profilLulusan).map((p, i) => ({
+    ...p,
+    foto: p.foto || (LULUSAN_META[i]?.foto || "web/prodi-sipil.jpg"),
+    roles: Array.isArray(p.roles) && p.roles.length ? p.roles : (LULUSAN_META[i]?.roles || ["Insinyur Teknik Sipil"]),
+  }));
+  const baseCpl = (saved?.cpl || D.cpl).map(c => ({ a: c.a, items: [...c.items] }));
+  return { profil: baseProfil, cpl: baseCpl };
+};
 const taDefault = () => ({
   syarat: [
     "Terdaftar sebagai mahasiswa aktif pada semester berjalan",

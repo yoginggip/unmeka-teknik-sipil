@@ -13,7 +13,7 @@
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261117h3"></script>
+<script src="../assets/js/app.js?v=20261117h4"></script>
 <script src="admin.js?v=20261117h3"></script>
 <script>
 window.pageInit = function () {
@@ -171,14 +171,26 @@ window.pageInit = function () {
   /* ========== EDITOR 4: PROFIL LULUSAN & CPL ========== */
   function openLulusan() {
     const data = getLulusan();
-    $("#body").innerHTML = subBar("Profil Lulusan & CPL", "Edit peran profil lulusan dan daftar Capaian Pembelajaran Lulusan (CPL) per aspek.", "lulusan.html") + `
+    const fotos = data.profil.map(p => p.foto || "");
+    $("#body").innerHTML = subBar("Profil Lulusan & CPL", "Edit foto profesi, nama peran, deskripsi, contoh jabatan, dan rumusan CPL per aspek.", "lulusan.html") + `
       <form id="f-lul">
         <div class="ed-card">
-          <h3>Profil Lulusan</h3>
-          <p class="ed-desc">Ubah nama peran dan deskripsi masing-masing profil lulusan.</p>
-          ${data.profil.map((p, i) => `<div class="ed-row" style="grid-template-columns:1fr 2fr">
-            <div class="field" style="margin:0"><label>Peran ${i + 1}</label><input class="input" id="pl-t-${i}" value="${esc(p.t)}" required></div>
-            <div class="field" style="margin:0"><label>Deskripsi</label><input class="input" id="pl-d-${i}" value="${esc(p.d)}" required></div>
+          <h3>Profil Lulusan (Foto, Peran &amp; Contoh Jabatan)</h3>
+          <p class="ed-desc">Foto dapat diganti dengan foto asli alumni atau kegiatan lapangan (otomatis dipotong ke rasio 16:10 dan menghapus label ilustrasi).</p>
+          ${data.profil.map((p, i) => `<div class="ed-row" style="grid-template-columns:180px 1fr;gap:16px;align-items:start">
+            <div>
+              <img id="pl-img-${i}" src="${SRC(fotos[i])}" alt="${esc(p.t)}" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;border:1px solid var(--line);margin-bottom:8px">
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <label class="ibtn" for="pl-f-${i}" style="margin:0;cursor:pointer">${ic("image")}Ganti</label>
+                <button type="button" class="ibtn" data-plrst="${i}" style="margin:0" title="Kembalikan ke ilustrasi bawaan">Reset</button>
+              </div>
+              <input class="sr-only" id="pl-f-${i}" type="file" accept="image/jpeg,image/png,image/webp">
+            </div>
+            <div class="form-grid">
+              <div class="field"><label>Peran ${i + 1}</label><input class="input" id="pl-t-${i}" value="${esc(p.t)}" required></div>
+              <div class="field"><label>Contoh jabatan (pisahkan koma)</label><input class="input" id="pl-r-${i}" value="${esc((p.roles || []).join(", "))}"></div>
+              <div class="field full" style="margin:0"><label>Deskripsi</label><input class="input" id="pl-d-${i}" value="${esc(p.d)}" required></div>
+            </div>
           </div>`).join("")}
         </div>
         <div class="ed-card">
@@ -191,11 +203,36 @@ window.pageInit = function () {
         </div>
       </form>`;
     bindBack();
+    data.profil.forEach((_, i) => {
+      $("#pl-f-" + i).addEventListener("change", async e => {
+        const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return toast("Format gambar harus JPG, PNG, atau WebP.");
+        if (file.size > 8 * 1024 * 1024) return toast("Ukuran gambar maksimal 8 MB.");
+        try {
+          fotos[i] = await compressImage(file, 960, 16 / 10);
+          $("#pl-img-" + i).src = fotos[i];
+          toast("Foto siap disimpan.");
+        } catch { toast("Gambar tidak dapat dibaca."); }
+      });
+    });
+    $("#f-lul").addEventListener("click", e => {
+      const b = e.target.closest("[data-plrst]"); if (!b) return;
+      const i = +b.dataset.plrst;
+      fotos[i] = LULUSAN_META[i]?.foto || "web/prodi-sipil.jpg";
+      $("#pl-img-" + i).src = SRC(fotos[i]);
+      toast("Foto dikembalikan ke ilustrasi bawaan.");
+    });
     $("#f-lul").addEventListener("submit", e => {
       e.preventDefault();
-      const profil = data.profil.map((p, i) => ({ ...p, t: $("#pl-t-" + i).value.trim(), d: $("#pl-d-" + i).value.trim() })).filter(p => p.t && p.d);
+      const profil = data.profil.map((p, i) => ({
+        ...p,
+        foto: fotos[i],
+        t: $("#pl-t-" + i).value.trim(),
+        d: $("#pl-d-" + i).value.trim(),
+        roles: $("#pl-r-" + i).value.split(",").map(x => x.trim()).filter(Boolean),
+      })).filter(p => p.t && p.d);
       const cpl = data.cpl.map((c, i) => ({ a: c.a, items: $("#cpl-" + i).value.split("\n").map(x => x.trim()).filter(Boolean) }));
-      store.set("admin_lulusan", { profil, cpl });
+      if (!store.set("admin_lulusan", { profil, cpl })) return toast("Penyimpanan browser penuh, coba foto ukuran lebih kecil.");
       logAct("Mengubah", "Halaman", "Profil Lulusan & CPL");
       toast("Profil Lulusan & CPL disimpan.");
     });
@@ -305,7 +342,7 @@ window.pageInit = function () {
       { id: "rps", ico: "book", judul: "Kurikulum & RPS Mata Kuliah", url: "rps.html", bag: "Akademik", status: `${rpsOk}/${rps.length} RPS tersedia`, st: rpsOk > 0 ? "ok" : "warn", desc: "Daftar mata kuliah, SKS, upload PDF RPS, atau tautan Google Drive RPS", act: "Kelola RPS", link: "rps.html" },
       { id: "profil", ico: "building", judul: "Profil Program Studi, Visi & Misi", url: "profil.html", bag: "Profil", status: "Siap diubah", st: "ok", desc: "Paragraf sekilas program studi, pernyataan visi, dan butir-butir misi", act: "Kelola Konten", fn: openProfil },
       { id: "ta", ico: "clipboard", judul: "Kerja Praktik & Tugas Akhir", url: "tugas-akhir.html", bag: "Akademik", status: `${getTaConfig().syarat.length} syarat sidang`, st: "ok", desc: "Checklist syarat sidang, FAQ KP & TA, serta tautan pedoman & formulir", act: "Kelola Konten", fn: openTa },
-      { id: "lulusan", ico: "target", judul: "Profil Lulusan & CPL", url: "lulusan.html", bag: "Akademik", status: `${getLulusan().profil.length} peran lulusan`, st: "ok", desc: "Peran profil lulusan dan rumusan CPL (4 aspek SN-DIKTI)", act: "Kelola Konten", fn: openLulusan },
+      { id: "lulusan", ico: "target", judul: "Profil Lulusan & CPL", url: "lulusan.html", bag: "Akademik", status: `${getLulusan().profil.length} peran lulusan`, st: "ok", desc: "Foto profesi, peran profil lulusan, contoh jabatan, dan rumusan CPL (4 aspek SN-DIKTI)", act: "Kelola Konten", fn: openLulusan },
       { id: "lab", ico: "flask", judul: "Fasilitas & Laboratorium", url: "fasilitas.html", bag: "Profil", status: `${getLab().length} laboratorium`, st: "ok", desc: "Deskripsi laboratorium, modul praktikum, dan pintasan foto lab di Galeri", act: "Kelola Lab", fn: openLab },
       { id: "prestasi", ico: "award", judul: "Penelitian & Prestasi", url: "penelitian.html", bag: "Profil", status: `${getPrestasi().length} prestasi`, st: "ok", desc: "Tambah/ubah prestasi mahasiswa beserta foto dokumentasi", act: "Kelola Prestasi", fn: openPrestasi },
       { id: "pmb", ico: "cap", judul: "Pendaftaran Mahasiswa Baru (PMB)", url: "pmb.html", bag: "PMB", status: feeOn ? "Kalkulator aktif" : "Biaya belum diisi", st: feeOn ? "ok" : "warn", desc: "Biaya kuliah 6 jalur (aktifkan kalkulator otomatis) & pertanyaan umum PMB", act: "Kelola PMB", fn: openPmb },
