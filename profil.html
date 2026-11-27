@@ -104,7 +104,7 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261117h3"></script>
+<script src="assets/js/app.js?v=20261117h5"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
@@ -141,20 +141,19 @@ window.pageInit = function () {
     return `<li${i === all.length - 1 ? ' class="goal"' : ""}><div class="tl-d"><b>${yr}</b><small>${dm || "Target"}</small></div><div class="tl-c"><h3>${t[1]}</h3><p>${t[2]}</p></div></li>`;
   }).join("");
 
-  /* struktur organisasi berjenjang seperti halaman Profil Pimpinan; foto dari menu Dosen di panel admin */
+  /* struktur organisasi berjenjang; dikelola lewat panel admin (Kelola Halaman -> Struktur Organisasi) */
   const SIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.5 22c.7-5 4.2-7.6 8.5-7.6s7.8 2.6 8.5 7.6z"/></svg>';
-  const all = getDosen(), byJab = j => all.filter(d => d.jabatan === j);
-  const card = (jab, nama, foto, cls = "") => `<figure class="pj ${cls}"><span class="pj-ph">${foto ? `<img src="${SRC(foto)}" alt="Foto ${esc(nama)}">` : SIL}</span><figcaption><small>${jab}</small><b>${esc(nama)}</b></figcaption></figure>`;
-  const kaprodi = byJab("Ketua Program Studi")[0], sekprodi = byJab("Sekretaris Program Studi")[0];
+  const card = (jab, nama, foto, cls = "") => `<figure class="pj ${cls}"><span class="pj-ph">${foto ? `<img src="${SRC(foto)}" alt="Foto ${esc(nama)}">` : SIL}</span><figcaption><small>${esc(jab)}</small><b>${esc(nama)}</b></figcaption></figure>`;
   const lv = cards => `<div class="pim-lv"><div class="pim-row">${cards}</div></div>`;
+  const stItems = getStruktur();
+  const levels = [1, 2, 3, 4, 5].map(n => stItems.filter(x => (parseInt(x.level, 10) || 5) === n)).filter(g => g.length);
   $("#org").className = "pim reveal";
-  $("#org").innerHTML = lv(card("Rektor", s.rektor))
-    + lv(card("Dekan " + s.fakultas, s.dekan))
-    + lv(card("Ketua Program Studi", kaprodi ? kaprodi.nama : s.kaprodi, kaprodi?.foto, "lead"))
-    + lv(sekprodi ? card("Sekretaris Program Studi", sekprodi.nama, sekprodi.foto) : card("Sekretaris Program Studi", "Menunggu data", "", "wait"))
-    + lv(all.filter(d => ["Dosen Tetap", "Kepala Laboratorium"].includes(d.jabatan)).map(d => card(d.jabatan, d.nama, d.foto)).join(""));
+  $("#org").innerHTML = levels.map(group => lv(group.map(x => {
+    const cls = x.utama ? "lead" : /^menunggu/i.test(x.nama || "") ? "wait" : "";
+    return card(x.jabatan, x.nama, x.foto, cls);
+  }).join(""))).join("");
 
-  $("#bagan").onclick = () => openModal(`<img src="assets/img/struktur-organisasi.svg" alt="Bagan Struktur Organisasi Universitas Nusa Megarkencana" style="background:#fff">`, "wide");
+  $("#bagan").onclick = () => openModal(`<img src="${getBagan()}" alt="Bagan Struktur Organisasi Universitas Nusa Megarkencana" style="background:#fff">`, "wide");
 };
 </script>
 </body>

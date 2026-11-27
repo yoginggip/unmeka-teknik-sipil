@@ -13,8 +13,8 @@
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261117h4"></script>
-<script src="admin.js?v=20261117h3"></script>
+<script src="../assets/js/app.js?v=20261117h5"></script>
+<script src="admin.js?v=20261117h5"></script>
 <script>
 window.pageInit = function () {
   if (!shell("Kelola Halaman", "")) return;
@@ -101,7 +101,12 @@ window.pageInit = function () {
     const profilIsi = (h1.isi && !h1.isi.includes("berada di bawah Fakultas Teknik dan Informatika.")) ? h1.isi : halamanSeed()[0].isi;
     const visiIsi = (h2.isi && h2.isi !== "Visi dan misi program studi sesuai dokumen resmi.") ? h2.isi : halamanSeed()[1].isi;
 
-    $("#body").innerHTML = subBar("Profil Program Studi, Visi & Misi", "Ubah paragraf sekilas prodi, pernyataan visi, dan butir-butir misi pada halaman Profil.", "profil.html") + `
+    $("#body").innerHTML = subBar(
+      "Profil Program Studi, Visi & Misi",
+      "Ubah paragraf sekilas prodi, pernyataan visi, dan butir-butir misi pada halaman Profil.",
+      "profil.html",
+      `<button type="button" class="ibtn pri" id="go-str">${ic("users")} Kelola Struktur Organisasi</button>`
+    ) + `
       <form id="f-profil">
         <div class="ed-card">
           <h3>Sekilas Tentang Program Studi</h3>
@@ -117,6 +122,7 @@ window.pageInit = function () {
         </div>
       </form>`;
     bindBack();
+    $("#go-str").onclick = openStruktur;
     $("#f-profil").addEventListener("submit", e => {
       e.preventDefault();
       const isi = $("#ep-isi").value.trim(), visi = $("#ep-visi").value.trim();
@@ -329,6 +335,80 @@ window.pageInit = function () {
     });
   }
 
+  /* ========== EDITOR 8: STRUKTUR ORGANISASI (+ FOTO & BAGAN) ========== */
+  function openStruktur() {
+    const customBagan = store.get("admin_struktur_bagan", "");
+    crud({
+      key: "admin_struktur",
+      noun: "Anggota struktur",
+      defaults: { level: STRUKTUR_LEVELS[4], foto: "", utama: false },
+      intro: subBar(
+        "Struktur Organisasi Program Studi",
+        "Tambah, ubah, atau atur jenjang pimpinan & dosen beserta foto profilnya. Perubahan langsung tampil berjenjang di halaman Profil.",
+        "profil.html#struktur"
+      ) + `<div class="ed-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px">
+          <div>
+            <h3 style="margin-bottom:2px">Bagan Struktur Organisasi Universitas</h3>
+            <p class="ed-desc" style="margin:0" id="bg-st">${customBagan ? "Menggunakan gambar bagan unggahan admin." : "Menggunakan bagan struktur bawaan (struktur-organisasi.svg)."}</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="ibtn view" id="bg-prev" style="margin:0">${ic("eye")}Lihat Bagan</button>
+            <label class="ibtn pri" for="bg-up" style="margin:0;cursor:pointer">${ic("image")}Ganti Gambar Bagan</label>
+            <button type="button" class="ibtn del" id="bg-rst" style="margin:0"${customBagan ? "" : " hidden"}>Reset Bawaan</button>
+            <input class="sr-only" id="bg-up" type="file" accept="image/jpeg,image/png,image/webp">
+          </div>
+        </div>`,
+      cols: [
+        {
+          label: "Foto",
+          render: r => r.foto
+            ? `<img class="thumb" src="${SRC(r.foto)}" alt="${esc(r.nama)}" style="width:42px;height:52px;border-radius:8px">`
+            : avatar(r.nama, 42),
+        },
+        {
+          label: "Nama & Jabatan",
+          render: r => `<div class="pg-title"><b style="color:var(--ink)">${esc(r.nama)}</b>${r.utama ? '<span class="tag tag-new">Utama</span>' : ""}</div><div class="pg-sub">${esc(r.jabatan)}</div>`,
+        },
+        {
+          label: "Jenjang / Level",
+          render: r => `<span class="tag">${esc(strukturLevelLabel(r.level))}</span>`,
+        },
+      ],
+      fields: [
+        { k: "nama", label: "Nama lengkap & gelar", req: true, full: true },
+        { k: "jabatan", label: "Jabatan", req: true, help: "Mis. Rektor, Dekan, Ketua Program Studi, Sekretaris Program Studi, Kepala Lab." },
+        { k: "level", label: "Jenjang di bagan", type: "select", options: STRUKTUR_LEVELS, def: STRUKTUR_LEVELS[4], help: "Menentukan urutan baris dari atas (1) ke bawah (5)." },
+        { k: "utama", label: "Penyorotan", type: "check", text: "Sorot sebagai pimpinan utama prodi (bingkai khusus)", full: true },
+        { k: "foto", label: "Foto profil (opsional)", type: "image", max: 700, ratio: 3 / 4, full: true, help: "JPG, PNG, atau WebP. Otomatis dipotong rasio potret 3:4." },
+      ],
+    });
+    bindBack();
+    $("#bg-prev").onclick = () => {
+      const src = store.get("admin_struktur_bagan", "") || "../assets/img/struktur-organisasi.svg";
+      openModal(`<img src="${src}" alt="Bagan Struktur Organisasi" style="background:#fff">`, "wide");
+    };
+    $("#bg-up").addEventListener("change", async e => {
+      const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return toast("Format gambar harus JPG, PNG, atau WebP.");
+      if (file.size > 8 * 1024 * 1024) return toast("Ukuran gambar maksimal 8 MB.");
+      try {
+        const dataUrl = await compressImage(file, 1600, 0);
+        if (!store.set("admin_struktur_bagan", dataUrl)) return toast("Penyimpanan browser penuh, coba gambar lebih kecil.");
+        $("#bg-st").textContent = "Menggunakan gambar bagan unggahan admin.";
+        $("#bg-rst").hidden = false;
+        logAct("Mengubah", "Halaman", "Bagan Struktur Organisasi");
+        toast("Gambar bagan struktur diperbarui.");
+      } catch { toast("Gambar tidak dapat dibaca."); }
+    });
+    $("#bg-rst").onclick = () => {
+      try { localStorage.removeItem("admin_struktur_bagan"); } catch {}
+      $("#bg-st").textContent = "Menggunakan bagan struktur bawaan (struktur-organisasi.svg).";
+      $("#bg-rst").hidden = true;
+      logAct("Mengubah", "Halaman", "Reset Bagan Struktur Organisasi");
+      toast("Bagan dikembalikan ke bawaan.");
+    };
+  }
+
   /* ========== TAB UTAMA: SEMUA HALAMAN SITUS ========== */
   function renderUtama() {
     const dok = getUnduhan(), dokOk = dok.filter(x => x.file || x.url).length;
@@ -341,6 +421,7 @@ window.pageInit = function () {
       { id: "unduhan", ico: "download", judul: "Unduhan Dokumen", url: "unduhan.html", bag: "Akademik", status: `${dokOk}/${dok.length} berkas aktif`, st: dokOk > 1 ? "ok" : "warn", desc: "Upload PDF/DOCX pedoman, formulir TA & KP, sertifikat akreditasi, atau tautan Drive", act: "Kelola Berkas", fn: openUnduhan },
       { id: "rps", ico: "book", judul: "Kurikulum & RPS Mata Kuliah", url: "rps.html", bag: "Akademik", status: `${rpsOk}/${rps.length} RPS tersedia`, st: rpsOk > 0 ? "ok" : "warn", desc: "Daftar mata kuliah, SKS, upload PDF RPS, atau tautan Google Drive RPS", act: "Kelola RPS", link: "rps.html" },
       { id: "profil", ico: "building", judul: "Profil Program Studi, Visi & Misi", url: "profil.html", bag: "Profil", status: "Siap diubah", st: "ok", desc: "Paragraf sekilas program studi, pernyataan visi, dan butir-butir misi", act: "Kelola Konten", fn: openProfil },
+      { id: "struktur", ico: "users", judul: "Struktur Organisasi", url: "profil.html#struktur", bag: "Profil", status: `${getStruktur().length} posisi`, st: "ok", desc: "Edit pimpinan & dosen berjenjang (Level 1–5), upload foto profil, dan gambar bagan", act: "Kelola Struktur", fn: openStruktur },
       { id: "ta", ico: "clipboard", judul: "Kerja Praktik & Tugas Akhir", url: "tugas-akhir.html", bag: "Akademik", status: `${getTaConfig().syarat.length} syarat sidang`, st: "ok", desc: "Checklist syarat sidang, FAQ KP & TA, serta tautan pedoman & formulir", act: "Kelola Konten", fn: openTa },
       { id: "lulusan", ico: "target", judul: "Profil Lulusan & CPL", url: "lulusan.html", bag: "Akademik", status: `${getLulusan().profil.length} peran lulusan`, st: "ok", desc: "Foto profesi, peran profil lulusan, contoh jabatan, dan rumusan CPL (4 aspek SN-DIKTI)", act: "Kelola Konten", fn: openLulusan },
       { id: "lab", ico: "flask", judul: "Fasilitas & Laboratorium", url: "fasilitas.html", bag: "Profil", status: `${getLab().length} laboratorium`, st: "ok", desc: "Deskripsi laboratorium, modul praktikum, dan pintasan foto lab di Galeri", act: "Kelola Lab", fn: openLab },
@@ -429,7 +510,7 @@ window.pageInit = function () {
 
   /* ========== TAB KEDUA: HALAMAN TAMBAHAN (CUSTOM PAGES) ========== */
   function renderTambahan() {
-    const coreCount = 8;
+    const coreCount = 9;
     const customCount = db.all("admin_halaman").filter(r => !isBuiltIn(r)).length;
     const ctl = crud({
       key: "admin_halaman",

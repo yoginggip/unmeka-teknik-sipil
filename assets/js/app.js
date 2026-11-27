@@ -97,6 +97,27 @@ const docAction = x => {
   if (x.url) return `<a class="btn btn-outline btn-sm go" href="${esc(x.url)}" target="_blank" rel="noopener">${ic(x.jenis === "Tautan" ? "external" : "download")} ${x.jenis === "Tautan" ? "Buka" : "Unduh"}</a>`;
   return `<span class="na">Segera tersedia</span>`;
 };
+/* struktur organisasi: dikelola lewat Kelola Halaman -> Struktur Organisasi */
+const STRUKTUR_LEVELS = ["1 - Rektorat", "2 - Fakultas", "3 - Ketua Prodi", "4 - Sekretaris / Koordinator", "5 - Dosen & Laboratorium"];
+const strukturLevelLabel = lv => STRUKTUR_LEVELS.find(o => parseInt(o, 10) === (parseInt(lv, 10) || 5)) || STRUKTUR_LEVELS[4];
+const strukturSeed = () => {
+  const all = getDosen(), byJab = j => all.filter(d => d.jabatan === j);
+  const kaprodi = byJab("Ketua Program Studi")[0], sekprodi = byJab("Sekretaris Program Studi")[0];
+  const base = [
+    { id: 1, level: STRUKTUR_LEVELS[0], jabatan: "Rektor", nama: D.site.rektor, foto: "", utama: false },
+    { id: 2, level: STRUKTUR_LEVELS[1], jabatan: "Dekan " + D.site.fakultas, nama: D.site.dekan, foto: "", utama: false },
+    { id: 3, level: STRUKTUR_LEVELS[2], jabatan: "Ketua Program Studi", nama: kaprodi ? kaprodi.nama : D.site.kaprodi, foto: kaprodi?.foto || "", utama: true },
+    { id: 4, level: STRUKTUR_LEVELS[3], jabatan: "Sekretaris Program Studi", nama: sekprodi ? sekprodi.nama : "Menunggu data", foto: sekprodi?.foto || "", utama: false },
+  ];
+  all.filter(d => ["Dosen Tetap", "Kepala Laboratorium"].includes(d.jabatan)).forEach((d, i) => {
+    base.push({ id: 5 + i, level: STRUKTUR_LEVELS[4], jabatan: d.jabatan, nama: d.nama, foto: d.foto || "", utama: false });
+  });
+  return base;
+};
+const getStruktur = () => (store.get("admin_struktur", null) || strukturSeed())
+  .map(x => ({ ...x, level: strukturLevelLabel(x.level) }))
+  .sort((a, b) => (parseInt(a.level, 10) || 5) - (parseInt(b.level, 10) || 5));
+const getBagan = () => store.get("admin_struktur_bagan", "") || "assets/img/struktur-organisasi.svg";
 /* RPS per mata kuliah; awalnya dibentuk dari sebaran kurikulum, kode dan berkas diisi admin.
    Berkas: tautan (url) atau unggahan { nama, data } */
 /* bidang kajian ditebak dari nama mata kuliah bila admin belum mengisinya */

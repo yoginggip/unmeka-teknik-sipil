@@ -16,6 +16,7 @@ const SEED = {
   admin_rps: () => rpsSeed(),
   admin_unduhan: () => unduhanSeed(),
   admin_prestasi: () => D.prestasi.map((p, i) => ({ id: i + 1, ...p })),
+  admin_struktur: () => strukturSeed(),
 };
 const db = {
   all(k) { let v = store.get(k, null); if (!v) { v = SEED[k](); store.set(k, v); } return v; },
