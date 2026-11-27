@@ -4,8 +4,15 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
 };
+/* terapkan pengaturan website dari panel Super Admin bila sudah diubah */
+try {
+  const cfgSite = store.get("admin_pengaturan", null);
+  if (cfgSite && typeof cfgSite === "object") {
+    Object.entries(cfgSite).forEach(([k, v]) => { if (k === "wa" || (typeof v === "string" && v.trim())) D.site[k] = v.trim(); });
+  }
+} catch {}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const fmtDate = s => { const d = new Date(s + "T00:00:00"); return isNaN(d) ? s : `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; };
@@ -25,6 +32,54 @@ const getPengumuman = () => (store.get("admin_pengumuman", null) || D.pengumuman
 const getLowongan = (all = false) => (store.get("admin_lowongan", null) || D.lowongan).filter(l => all || !l.batas || l.batas >= today()).sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
 /* album galeri, terbaru di atas; album tanpa tanggal di akhir */
 const getAlbum = () => (store.get("admin_galeri", null) || D.album).filter(a => a.foto?.length).sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
+/* halaman CMS yang dikelola di menu Kelola Halaman panel admin */
+const HALAMAN_BAWAAN = { 1: "profil.html", 2: "profil.html#visi-misi", 3: "akademik.html", 4: "fasilitas.html" };
+const halamanSeed = () => [
+  { id: 1, bawaan: true, tujuan: "profil.html", judul: "Profil Program Studi", bagian: "Profil", status: "Terbit", ringkas: "Gambaran umum Program Studi S1 Teknik Sipil UNMEKA.", isi: "Program Studi Teknik Sipil mempersiapkan lulusan yang mampu merencanakan, merancang, dan membangun infrastruktur. Pembelajaran memadukan teori dengan praktik lapangan untuk menghasilkan solusi inovatif bagi pembangunan berkelanjutan.\n\nUniversitas Nusa Megarkencana (UNMEKA) adalah perguruan tinggi swasta di Yogyakarta yang bernaung di bawah Yayasan Pendidikan Nusa Megarkencana. Berawal dari STIE Nusa Megarkencana, institusi ini memperoleh izin perubahan bentuk menjadi universitas pada 23 Juli 2024 dan kini memiliki dua fakultas dengan lima program studi sarjana.\n\nTeknik Sipil merupakan salah satu dari tiga program studi di Fakultas Teknik dan Informatika, bersama Sistem Informasi dan Informatika.", diubah: "2026-11-03" },
+  { id: 2, bawaan: true, tujuan: "profil.html#visi-misi", judul: "Visi dan Misi", bagian: "Profil", status: "Terbit", ringkas: "Arah pengembangan dan visi Program Studi Teknik Sipil UNMEKA.", isi: "Pada tahun 2028, Program Studi Teknik Sipil Universitas Nusa Megarkencana menjadi Program Studi yang berorientasi global dan berkontribusi dalam pembangunan berkelanjutan melalui tata kelola dan tri dharma perguruan tinggi yang adaptif, transformatif, dan inovatif.", diubah: "2026-11-03" },
+  { id: 3, bawaan: true, tujuan: "akademik.html", judul: "Kurikulum", bagian: "Akademik", status: "Terbit", ringkas: "Bidang kajian dan sebaran mata kuliah per semester.", isi: "Bidang kajian dan sebaran mata kuliah Program Studi Teknik Sipil.", diubah: "2026-11-03" },
+  { id: 4, bawaan: true, tujuan: "fasilitas.html", judul: "Fasilitas", bagian: "Fasilitas", status: "Terbit", ringkas: "Sarana praktikum, perpustakaan, dan lingkungan belajar di kampus UNMEKA Yogyakarta.", isi: "Sarana praktikum, perpustakaan, dan lingkungan belajar di kampus UNMEKA Yogyakarta.", diubah: "2026-11-03" },
+];
+const getHalaman = (all = false) => (store.get("admin_halaman", null) || halamanSeed())
+  .map(h => ({ status: "Terbit", ...h, bawaan: h.bawaan ?? (h.id in HALAMAN_BAWAAN), tujuan: h.tujuan || HALAMAN_BAWAAN[h.id] || "" }))
+  .filter(h => all || h.status !== "Draf");
+const halamanUrl = h => h.tujuan ? h.tujuan : `halaman.html?id=${h.id}`;
+/* dokumen unduhan (pedoman, formulir, akreditasi): dikelola lewat Kelola Halaman -> Unduhan Dokumen */
+const unduhanSeed = () => D.unduhan.map((x, i) => ({ id: i + 1, ...x, file: null }));
+const getUnduhan = () => store.get("admin_unduhan", null) || unduhanSeed();
+const getLab = () => store.get("admin_lab", null) || D.lab;
+const getPrestasi = () => store.get("admin_prestasi", null) || D.prestasi.map((p, i) => ({ id: i + 1, ...p }));
+const getLulusan = () => store.get("admin_lulusan", null) || { profil: D.profilLulusan.map(p => ({ ...p })), cpl: D.cpl.map(c => ({ a: c.a, items: [...c.items] })) };
+const taDefault = () => ({
+  syarat: [
+    "Terdaftar sebagai mahasiswa aktif pada semester berjalan",
+    "Telah menyelesaikan mata kuliah wajib sesuai ketentuan kurikulum",
+    "Telah lulus Kerja Praktik",
+    "Naskah tugas akhir disetujui oleh dosen pembimbing",
+    "Memenuhi jumlah bimbingan minimal sesuai pedoman",
+    "Bebas tanggungan administrasi dan perpustakaan",
+  ],
+  faq: [
+    ["Kapan mahasiswa dapat mengambil kerja praktik?", "Pada sebaran kurikulum sementara, kerja praktik berada di semester 7. Syarat jumlah SKS dan mata kuliah prasyarat mengikuti pedoman kerja praktik program studi."],
+    ["Bagaimana cara memilih dosen pembimbing tugas akhir?", "Diskusikan topik dengan dosen yang bidangnya sesuai, lalu ajukan bersama formulir pengajuan judul. Penetapan akhir dilakukan oleh Ketua Program Studi."],
+    ["Di mana formulir dan pedoman bisa diperoleh?", "Seluruh pedoman dan formulir tersedia di bagian Pedoman dan formulir di atas, serta di halaman Unduhan Dokumen."],
+    ["Siapa yang dapat dihubungi bila ada kendala?", "Hubungi program studi melalui halaman Kontak atau temui dosen pembimbing akademik."],
+  ],
+});
+const getTaConfig = () => store.get("admin_ta", null) || taDefault();
+const getPmbConfig = () => {
+  const saved = store.get("admin_pmb", null);
+  const jalur = D.jalur.map(j => {
+    const ov = saved?.jalur?.find(x => x.id === j.id);
+    return ov ? { ...j, ...ov } : { ...j };
+  });
+  return { jalur, faq: saved?.faq?.length ? saved.faq : D.faq.map(f => [...f]) };
+};
+const docAction = x => {
+  if (x.file && x.file.data) return `<a class="btn btn-outline btn-sm go" href="${x.file.data}" download="${esc(x.file.nama)}">${ic("download")} Unduh</a>`;
+  if (x.url) return `<a class="btn btn-outline btn-sm go" href="${esc(x.url)}" target="_blank" rel="noopener">${ic(x.jenis === "Tautan" ? "external" : "download")} ${x.jenis === "Tautan" ? "Buka" : "Unduh"}</a>`;
+  return `<span class="na">Segera tersedia</span>`;
+};
 /* RPS per mata kuliah; awalnya dibentuk dari sebaran kurikulum, kode dan berkas diisi admin.
    Berkas: tautan (url) atau unggahan { nama, data } */
 /* bidang kajian ditebak dari nama mata kuliah bila admin belum mengisinya */
@@ -105,11 +160,23 @@ const MENU = [
   ["kontak.html", "Kontak"],
 ];
 function navHTML(cur) {
-  const on = h => cur === h || (h === "minigame.html" && cur === "jembatan.html");
-  const link = ([h, t]) => /^https?:/.test(h) ? `<a href="${h}" target="_blank" rel="noopener">${t}${ic("external")}</a>`
-    : `<a href="${h}"${on(h) ? ' class="active" aria-current="page"' : ""}>${t}</a>`;
-  return MENU.map((m, i) => Array.isArray(m) ? link(m)
-    : `<div class="dd"><button class="dd-t${m.items.some(([h]) => on(h)) ? " active" : ""}" aria-expanded="false" aria-controls="dd-${i}">${m.t}${ic("chevron")}</button><div class="dd-m" id="dd-${i}">${m.items.map(link).join("")}</div></div>`).join("");
+  const curId = cur === "halaman.html" ? +new URLSearchParams(location.search).get("id") : 0;
+  const on = h => {
+    if (cur === "halaman.html" && h.startsWith("halaman.html?id=")) return +h.split("id=")[1] === curId;
+    return cur === h || (h === "minigame.html" && cur === "jembatan.html");
+  };
+  /* sisipkan halaman tambahan buatan admin (status Terbit) ke dropdown menu yang sesuai */
+  const extra = getHalaman().filter(h => !h.bawaan);
+  const extraFor = group => extra
+    .filter(h => (h.bagian === "Fasilitas" ? "Profil" : (h.bagian || "Informasi")) === group)
+    .map(h => [halamanUrl(h), h.judul]);
+  const link = ([h, t]) => /^https?:/.test(h) ? `<a href="${h}" target="_blank" rel="noopener">${esc(t)}${ic("external")}</a>`
+    : `<a href="${h}"${on(h) ? ' class="active" aria-current="page"' : ""}>${esc(t)}</a>`;
+  return MENU.map((m, i) => {
+    if (Array.isArray(m)) return link(m);
+    const items = [...m.items, ...extraFor(m.t)];
+    return `<div class="dd"><button class="dd-t${items.some(([h]) => on(h)) ? " active" : ""}" aria-expanded="false" aria-controls="dd-${i}">${m.t}${ic("chevron")}</button><div class="dd-m" id="dd-${i}">${items.map(link).join("")}</div></div>`;
+  }).join("");
 }
 const PAGES = [
   ["index.html", "Beranda"], ["profil.html", "Profil"], ["akademik.html", "Akademik"], ["dosen.html", "Dosen"],
@@ -194,6 +261,7 @@ function initSearch() {
     ...getRps().map(r => ({ t: "RPS " + r.nama, s: "Akademik · Semester " + r.semester, h: "rps.html?q=" + encodeURIComponent(r.nama), i: "book" })),
     { t: "Kerja Praktik dan Tugas Akhir", s: "Alur, syarat sidang, pembimbing", h: "tugas-akhir.html", i: "clipboard" },
     { t: "Profil Lulusan dan CPL", s: "Akademik", h: "lulusan.html", i: "target" },
+    ...getHalaman().filter(h => !h.bawaan).map(h => ({ t: h.judul, s: "Halaman · " + (h.bagian || "Informasi"), h: halamanUrl(h), i: "file" })),
     ...D.bidang.map(b => ({ t: "Bidang " + b.nama, s: "Akademik", h: "akademik.html#bidang", i: b.icon })),
   ];
   let sel = 0, cur = [];

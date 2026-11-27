@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261117m6">
+<link rel="stylesheet" href="assets/css/style.css?v=20261117h3">
 </head>
 <body>
 <div id="site-header"></div>
@@ -86,25 +86,20 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261116zz3"></script>
+<script src="assets/js/app.js?v=20261117h3"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
 window.pageInit = function () {
+  const cfg = getTaConfig();
   $("#ta-note").innerHTML = `${ic("info")}<span>Alur dan syarat di halaman ini adalah gambaran umum. Ketentuan resmi mengikuti pedoman kerja praktik dan tugas akhir program studi.</span>`;
-  $("#syarat-list").innerHTML = ["Terdaftar sebagai mahasiswa aktif pada semester berjalan", "Telah menyelesaikan mata kuliah wajib sesuai ketentuan kurikulum", "Telah lulus Kerja Praktik", "Naskah tugas akhir disetujui oleh dosen pembimbing", "Memenuhi jumlah bimbingan minimal sesuai pedoman", "Bebas tanggungan administrasi dan perpustakaan"]
-    .map(t => `<li>${ic("check")}<span>${t}</span></li>`).join("");
+  $("#syarat-list").innerHTML = cfg.syarat.map(t => `<li>${ic("check")}<span>${esc(t)}</span></li>`).join("");
   $("#pb").innerHTML = getDosen().filter(d => d.jabatan !== "Dosen Tidak Tetap")
     .map(d => `<a class="pb" href="dosen.html?id=${d.id}">${avatar(d.nama, 44)}<span><b>${esc(d.nama)}</b><small>${esc(d.jabatan)}</small></span></a>`).join("");
-  const dok = D.unduhan.filter(x => x.kat === "Tugas Akhir" || /kerja praktik/i.test(x.judul));
+  const dok = getUnduhan().filter(x => x.kat === "Tugas Akhir" || /kerja praktik/i.test(x.judul));
   $("#dok").innerHTML = dok.map(x => `<div class="dlr"><span class="ft">${esc(x.jenis)}</span><div class="dl-t"><b>${esc(x.judul)}</b><small>${esc(x.ket)}</small></div>
-    ${x.url ? `<a class="btn btn-outline btn-sm go" href="${esc(x.url)}" target="_blank" rel="noopener">${ic("download")} Unduh</a>` : `<span class="na">Segera tersedia</span>`}</div>`).join("");
-  $("#faq-list").innerHTML = [
-    ["Kapan mahasiswa dapat mengambil kerja praktik?", "Pada sebaran kurikulum sementara, kerja praktik berada di semester 7. Syarat jumlah SKS dan mata kuliah prasyarat mengikuti pedoman kerja praktik program studi."],
-    ["Bagaimana cara memilih dosen pembimbing tugas akhir?", "Diskusikan topik dengan dosen yang bidangnya sesuai, lalu ajukan bersama formulir pengajuan judul. Penetapan akhir dilakukan oleh Ketua Program Studi."],
-    ["Di mana formulir dan pedoman bisa diperoleh?", "Seluruh pedoman dan formulir tersedia di bagian Pedoman dan formulir di atas, serta di halaman Unduhan Dokumen."],
-    ["Siapa yang dapat dihubungi bila ada kendala?", "Hubungi program studi melalui halaman Kontak atau temui dosen pembimbing akademik."],
-  ].map(f => `<div class="acc"><button>${esc(f[0])}${ic("chevron")}</button><div class="ans"><p>${esc(f[1])}</p></div></div>`).join("");
+    ${docAction(x)}</div>`).join("");
+  $("#faq-list").innerHTML = cfg.faq.map(f => `<div class="acc"><button>${esc(f[0])}${ic("chevron")}</button><div class="ans"><p>${esc(f[1])}</p></div></div>`).join("");
 };
 </script>
 </body>

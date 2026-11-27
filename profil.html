@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261117m6">
+<link rel="stylesheet" href="assets/css/style.css?v=20261117h3">
 </head>
 <body>
 <div id="site-header"></div>
@@ -33,12 +33,14 @@
 
 <section class="section">
   <div class="container about" style="align-items:start">
-    <div class="reveal prose">
+    <div class="reveal prose" id="profil-prose">
       <span class="label">Sekilas</span>
       <h2 class="h2" style="margin-bottom:18px">Tentang Teknik Sipil <em class="ac dk">UNMEKA.</em></h2>
+      <div id="profil-body">
       <p class="sk-lead">Program Studi Teknik Sipil mempersiapkan lulusan yang mampu merencanakan, merancang, dan membangun infrastruktur. Pembelajaran memadukan teori dengan praktik lapangan untuk menghasilkan solusi inovatif bagi pembangunan berkelanjutan.</p>
       <p>Universitas Nusa Megarkencana (UNMEKA) adalah perguruan tinggi swasta di Yogyakarta yang bernaung di bawah Yayasan Pendidikan Nusa Megarkencana. Berawal dari STIE Nusa Megarkencana, institusi ini memperoleh izin perubahan bentuk menjadi universitas pada 23 Juli 2024 dan kini memiliki dua fakultas dengan lima program studi sarjana.</p>
       <p>Teknik Sipil merupakan salah satu dari tiga program studi di Fakultas Teknik dan Informatika, bersama Sistem Informasi dan Informatika.</p>
+      </div>
     </div>
     <div class="reveal">
       <div class="id-card">
@@ -57,12 +59,12 @@
       <div class="card visi reveal">
         <div class="ci"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
         <h3>Visi</h3>
-        <p>Pada tahun 2028, Program Studi Teknik Sipil Universitas Nusa Megarkencana menjadi Program Studi yang berorientasi global dan berkontribusi dalam pembangunan berkelanjutan melalui tata kelola dan tri dharma perguruan tinggi yang adaptif, transformatif, dan inovatif.</p>
+        <p id="visi-text">Pada tahun 2028, Program Studi Teknik Sipil Universitas Nusa Megarkencana menjadi Program Studi yang berorientasi global dan berkontribusi dalam pembangunan berkelanjutan melalui tata kelola dan tri dharma perguruan tinggi yang adaptif, transformatif, dan inovatif.</p>
       </div>
       <div class="card reveal">
         <h3 style="margin-bottom:8px">Misi</h3>
         <p style="color:var(--muted);margin-bottom:18px">Pencapaian visi didukung oleh empat misi Program Studi Teknik Sipil, yaitu:</p>
-        <ol>
+        <ol id="misi-list">
           <li>Menyelenggarakan program pendidikan tinggi yang menghasilkan lulusan yang unggul dan profesional dalam penerapan rekayasa sipil dalam berbagai aspek kehidupan.</li>
           <li>Menyelenggarakan kegiatan penelitian baik di tingkat nasional maupun internasional di bidang rekayasa sipil yang mendorong pengembangan, penyebarluasan keilmuan perencanaan dan perancangan.</li>
           <li><span>Menyelenggarakan kegiatan pengabdian kepada masyarakat sebagai wujud pengejawantahan tanggung jawab sosial (<i>social responsibility</i>) kepada masyarakat yang mendukung peningkatan kualitas hidup masyarakat, perekonomian nasional, dan pelestarian lingkungan yang seimbang serta berkelanjutan.</span></li>
@@ -102,12 +104,27 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261116zz3"></script>
+<script src="assets/js/app.js?v=20261117h3"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
 window.pageInit = function () {
   const s = D.site;
+  /* sinkronisasi konten dari menu Kelola Halaman bila admin mengubah teks profil/visi */
+  const hal = getHalaman();
+  const hProfil = hal.find(x => x.id === 1);
+  if (hProfil && hProfil.isi && !hProfil.isi.includes("berada di bawah Fakultas Teknik dan Informatika.")) {
+    const pars = hProfil.isi.split(/\n+/).map(x => x.trim()).filter(Boolean);
+    if (pars.length) $("#profil-body").innerHTML = pars.map((p, i) => `<p${i === 0 ? ' class="sk-lead"' : ""}>${esc(p)}</p>`).join("");
+  }
+  const hVisi = hal.find(x => x.id === 2);
+  if (hVisi && hVisi.isi && hVisi.isi !== "Visi dan misi program studi sesuai dokumen resmi.") {
+    $("#visi-text").textContent = hVisi.isi.split(/\n+/)[0].trim();
+  }
+  const misiSaved = store.get("admin_profil_misi", null);
+  if (Array.isArray(misiSaved) && misiSaved.length) {
+    $("#misi-list").innerHTML = misiSaved.map(m => `<li>${esc(m)}</li>`).join("");
+  }
   /* identitas program studi: ikon, label, dan isi; alamat memakai lebar penuh */
   $("#identitas").innerHTML = [["cap", "Jenjang", "Sarjana (S1)"], ["award", "Gelar lulusan", "Sarjana Teknik (S.T.)"], ["building", "Fakultas", s.fakultas], ["shield", "Akreditasi", s.akreditasi], ["user", "Ketua program studi", s.kaprodi], ["calendar", "Lama studi", "8 semester"], ["pin", "Alamat", s.alamat]]
     .map((r, i, a) => `<div class="id-it${i === a.length - 1 ? " full" : ""}"><span class="id-ic">${ic(r[0])}</span><div><dt>${r[1]}</dt><dd>${esc(r[2])}</dd></div></div>`).join("");

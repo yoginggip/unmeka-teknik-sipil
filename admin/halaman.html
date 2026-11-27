@@ -4,33 +4,460 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Halaman | Admin Teknik Sipil UNMEKA</title>
+<title>Kelola Halaman | Admin Teknik Sipil UNMEKA</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261117m6"><link rel="stylesheet" href="admin.css?v=20261116zo">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261117h4">
 </head>
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261116zz3"></script>
-<script src="admin.js?v=20261116zo"></script>
+<script src="../assets/js/app.js?v=20261117h3"></script>
+<script src="admin.js?v=20261117h3"></script>
 <script>
 window.pageInit = function () {
   if (!shell("Kelola Halaman", "")) return;
-  crud({
-    key: "admin_halaman", noun: "Halaman", defaults: { diubah: new Date().toISOString().slice(0, 10) },
-    cols: [
-      { label: "Judul halaman", render: r => `<b style="color:var(--ink)">${esc(r.judul)}</b>` },
-      { label: "Bagian menu", render: r => `<span class="tag">${esc(r.bagian)}</span>` },
-      { label: "Terakhir diubah", render: r => `<span style="white-space:nowrap">${fmtDate(r.diubah)}</span>` },
-    ],
-    fields: [
-      { k: "judul", label: "Judul halaman", req: true },
-      { k: "bagian", label: "Bagian menu", type: "select", options: ["Profil", "Akademik", "Fasilitas"] },
-      { k: "isi", label: "Isi halaman", type: "textarea", rows: 10, full: true, req: true, help: "Pisahkan paragraf dengan baris baru." },
-    ],
-  });
+
+  let activeTab = "utama";
+  let activeBagian = "Semua";
+
+  const isBuiltIn = r => r.bawaan ?? (r.id in HALAMAN_BAWAAN);
+  const customHref = r => `../halaman.html?id=${r.id}${(r.status || "Terbit") === "Draf" ? "&preview=1" : ""}`;
+
+  const subBar = (title, desc, publicUrl, extraRight = "") => `
+    <div class="sub-bar">
+      <div class="sub-bar-l">
+        <button type="button" class="ibtn" id="go-back" style="margin:0">${ic("arrow")} Kembali</button>
+        <div><h2>${esc(title)}</h2><small>${esc(desc)}</small></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${extraRight}
+        ${publicUrl ? `<a class="ibtn view" href="../${publicUrl}" target="_blank" rel="noopener">${ic("external")} Lihat halaman publik</a>` : ""}
+      </div>
+    </div>`;
+
+  const bindBack = () => {
+    const b = $("#go-back");
+    if (!b) return;
+    $(".icon", b).style.transform = "rotate(180deg)";
+    b.onclick = () => renderHome("utama");
+  };
+
+  /* ========== EDITOR 1: UNDUHAN DOKUMEN (PDF / DOCX / TAUTAN) ========== */
+  function openUnduhan() {
+    crud({
+      key: "admin_unduhan",
+      noun: "Dokumen",
+      defaults: { contoh: false },
+      intro: subBar(
+        "Unduhan Dokumen (Pedoman, Formulir & Akreditasi)",
+        "Unggah berkas PDF/DOCX atau isi tautan Google Drive. Perubahan langsung aktif di halaman Unduhan dan Kerja Praktik / Tugas Akhir.",
+        "unduhan.html"
+      ),
+      rowClass: r => (r.file || r.url) ? "" : "muted",
+      cols: [
+        {
+          label: "Dokumen",
+          render: r => `<b style="color:var(--ink)">${esc(r.judul)}</b><div class="pg-sub">${esc(r.ket || "")}</div>`,
+        },
+        { label: "Kategori", render: r => `<span class="tag">${esc(r.kat)}</span>` },
+        { label: "Format", render: r => `<span class="tag tag-core">${esc(r.jenis)}</span>` },
+        {
+          label: "Status Berkas",
+          render: r => r.file
+            ? `<span class="tag tag-ok">Berkas: ${esc(r.file.nama.slice(0, 22))}</span>`
+            : r.url ? '<span class="tag tag-ok">Tautan aktif</span>'
+            : '<span class="tag tag-draft">Belum diunggah</span>',
+        },
+      ],
+      extraAct: r => r.file?.data
+        ? `<a class="ibtn view" href="${r.file.data}" download="${esc(r.file.nama)}">${ic("download")}Unduh</a>`
+        : r.url ? `<a class="ibtn view" href="${esc(r.url)}" target="_blank" rel="noopener">${ic("external")}Buka</a>` : "",
+      fields: [
+        { k: "judul", label: "Nama dokumen", req: true, full: true },
+        { k: "kat", label: "Kategori", type: "select", options: ["Akademik", "Tugas Akhir", "Formulir", "Akreditasi", "Lainnya"] },
+        { k: "jenis", label: "Jenis berkas", type: "select", options: ["PDF", "DOCX", "Tautan"] },
+        { k: "ket", label: "Keterangan singkat", full: true, req: true },
+        { k: "url", label: "Tautan berkas (Google Drive / URL)", type: "url", full: true, help: "Gunakan tautan bila berkas di atas 2 MB atau sudah tersimpan di Google Drive." },
+        { k: "file", label: "Atau unggah berkas langsung (PDF / DOC / DOCX)", type: "file", accept: ".pdf,.doc,.docx", maxMB: 2, full: true, help: "Maksimal 2 MB pada prototipe lokal. Jika berkas diunggah, tombol Unduh langsung mengunduh berkas ini." },
+      ],
+    });
+    bindBack();
+  }
+
+  /* ========== EDITOR 2: PROFIL PROGRAM STUDI, VISI & MISI ========== */
+  function openProfil() {
+    const all = db.all("admin_halaman");
+    const h1 = all.find(x => x.id === 1) || halamanSeed()[0];
+    const h2 = all.find(x => x.id === 2) || halamanSeed()[1];
+    const defaultMisi = [
+      "Menyelenggarakan program pendidikan tinggi yang menghasilkan lulusan yang unggul dan profesional dalam penerapan rekayasa sipil dalam berbagai aspek kehidupan.",
+      "Menyelenggarakan kegiatan penelitian baik di tingkat nasional maupun internasional di bidang rekayasa sipil yang mendorong pengembangan, penyebarluasan keilmuan perencanaan dan perancangan.",
+      "Menyelenggarakan kegiatan pengabdian kepada masyarakat sebagai wujud pengejawantahan tanggung jawab sosial kepada masyarakat yang mendukung peningkatan kualitas hidup masyarakat, perekonomian nasional, dan pelestarian lingkungan yang seimbang serta berkelanjutan.",
+      "Menyelenggarakan dan mengembangkan jejaring kerja sama dengan berbagai institusi, baik di dalam maupun di luar negeri yang mampu mendukung penguatan identitas nasional, dan jati diri bangsa di lingkungan global melalui eksplorasi dan pengenalan inovatif kearifan lokal di bidang rekayasa sipil.",
+    ];
+    const misi = store.get("admin_profil_misi", null) || defaultMisi;
+    const profilIsi = (h1.isi && !h1.isi.includes("berada di bawah Fakultas Teknik dan Informatika.")) ? h1.isi : halamanSeed()[0].isi;
+    const visiIsi = (h2.isi && h2.isi !== "Visi dan misi program studi sesuai dokumen resmi.") ? h2.isi : halamanSeed()[1].isi;
+
+    $("#body").innerHTML = subBar("Profil Program Studi, Visi & Misi", "Ubah paragraf sekilas prodi, pernyataan visi, dan butir-butir misi pada halaman Profil.", "profil.html") + `
+      <form id="f-profil">
+        <div class="ed-card">
+          <h3>Sekilas Tentang Program Studi</h3>
+          <p class="ed-desc">Tampil di bagian atas halaman Profil Program Studi. Pisahkan paragraf dengan baris kosong.</p>
+          <div class="field"><textarea class="input" id="ep-isi" rows="7" required>${esc(profilIsi)}</textarea></div>
+        </div>
+        <div class="ed-card">
+          <h3>Visi &amp; Misi Program Studi</h3>
+          <p class="ed-desc">Tampil di bagian Visi dan Misi pada halaman Profil.</p>
+          <div class="field"><label for="ep-visi">Visi</label><textarea class="input" id="ep-visi" rows="3" required>${esc(visiIsi)}</textarea></div>
+          <div class="field"><label for="ep-misi">Misi (satu baris = satu butir misi)</label><textarea class="input" id="ep-misi" rows="7" required>${esc(misi.join("\n"))}</textarea></div>
+          <div class="ed-acts"><button type="submit" class="btn btn-navy">Simpan perubahan</button></div>
+        </div>
+      </form>`;
+    bindBack();
+    $("#f-profil").addEventListener("submit", e => {
+      e.preventDefault();
+      const isi = $("#ep-isi").value.trim(), visi = $("#ep-visi").value.trim();
+      const mList = $("#ep-misi").value.split("\n").map(x => x.trim()).filter(Boolean);
+      if (!isi || !visi || !mList.length) return toast("Profil, Visi, dan minimal 1 Misi wajib diisi.");
+      const list = db.all("admin_halaman");
+      const p1 = list.find(x => x.id === 1), p2 = list.find(x => x.id === 2);
+      if (p1) Object.assign(p1, { isi, diubah: today() });
+      if (p2) Object.assign(p2, { isi: visi, diubah: today() });
+      db.save("admin_halaman", list);
+      store.set("admin_profil_misi", mList);
+      logAct("Mengubah", "Halaman", "Profil Program Studi, Visi & Misi");
+      toast("Profil, Visi & Misi disimpan.");
+    });
+  }
+
+  /* ========== EDITOR 3: KERJA PRAKTIK & TUGAS AKHIR ========== */
+  function openTa() {
+    const cfg = getTaConfig();
+    $("#body").innerHTML = subBar(
+      "Kerja Praktik & Tugas Akhir",
+      "Ubah daftar syarat sidang dan FAQ. Untuk mengganti file PDF Pedoman TA atau Formulir KP, klik tombol Kelola Dokumen.",
+      "tugas-akhir.html",
+      `<button type="button" class="ibtn pri" id="go-dok">${ic("file")} Kelola PDF Pedoman &amp; Formulir</button>`
+    ) + `
+      <form id="f-ta">
+        <div class="ed-card">
+          <h3>Syarat Pendaftaran Sidang Tugas Akhir</h3>
+          <p class="ed-desc">Tulis satu syarat per baris. Otomatis tampil sebagai checklist di halaman Kerja Praktik &amp; Tugas Akhir.</p>
+          <div class="field"><textarea class="input" id="ta-syarat" rows="7" required>${esc(cfg.syarat.join("\n"))}</textarea></div>
+        </div>
+        <div class="ed-card">
+          <h3>Pertanyaan Umum (FAQ) KP &amp; Tugas Akhir</h3>
+          <p class="ed-desc">Format tiap baris: <code>Pertanyaan | Jawaban</code></p>
+          <div class="field"><textarea class="input" id="ta-faq" rows="7">${esc(cfg.faq.map(x => x[0] + " | " + x[1]).join("\n"))}</textarea></div>
+          <div class="ed-acts"><button type="submit" class="btn btn-navy">Simpan perubahan</button></div>
+        </div>
+      </form>`;
+    bindBack();
+    $("#go-dok").onclick = openUnduhan;
+    $("#f-ta").addEventListener("submit", e => {
+      e.preventDefault();
+      const syarat = $("#ta-syarat").value.split("\n").map(x => x.trim()).filter(Boolean);
+      const faq = $("#ta-faq").value.split("\n").map(x => x.split("|").map(s => s.trim())).filter(a => a[0] && a[1]);
+      if (!syarat.length) return toast("Minimal 1 syarat sidang harus diisi.");
+      store.set("admin_ta", { syarat, faq: faq.length ? faq : cfg.faq });
+      logAct("Mengubah", "Halaman", "Kerja Praktik & Tugas Akhir");
+      toast("Konten Kerja Praktik & Tugas Akhir disimpan.");
+    });
+  }
+
+  /* ========== EDITOR 4: PROFIL LULUSAN & CPL ========== */
+  function openLulusan() {
+    const data = getLulusan();
+    $("#body").innerHTML = subBar("Profil Lulusan & CPL", "Edit peran profil lulusan dan daftar Capaian Pembelajaran Lulusan (CPL) per aspek.", "lulusan.html") + `
+      <form id="f-lul">
+        <div class="ed-card">
+          <h3>Profil Lulusan</h3>
+          <p class="ed-desc">Ubah nama peran dan deskripsi masing-masing profil lulusan.</p>
+          ${data.profil.map((p, i) => `<div class="ed-row" style="grid-template-columns:1fr 2fr">
+            <div class="field" style="margin:0"><label>Peran ${i + 1}</label><input class="input" id="pl-t-${i}" value="${esc(p.t)}" required></div>
+            <div class="field" style="margin:0"><label>Deskripsi</label><input class="input" id="pl-d-${i}" value="${esc(p.d)}" required></div>
+          </div>`).join("")}
+        </div>
+        <div class="ed-card">
+          <h3>Capaian Pembelajaran Lulusan (CPL)</h3>
+          <p class="ed-desc">Tulis satu rumusan CPL per baris pada masing-masing aspek SN-DIKTI.</p>
+          <div class="form-grid">
+            ${data.cpl.map((c, i) => `<div class="field"><label for="cpl-${i}">${esc(c.a)}</label><textarea class="input" id="cpl-${i}" rows="4" required>${esc(c.items.join("\n"))}</textarea></div>`).join("")}
+          </div>
+          <div class="ed-acts"><button type="submit" class="btn btn-navy">Simpan perubahan</button></div>
+        </div>
+      </form>`;
+    bindBack();
+    $("#f-lul").addEventListener("submit", e => {
+      e.preventDefault();
+      const profil = data.profil.map((p, i) => ({ ...p, t: $("#pl-t-" + i).value.trim(), d: $("#pl-d-" + i).value.trim() })).filter(p => p.t && p.d);
+      const cpl = data.cpl.map((c, i) => ({ a: c.a, items: $("#cpl-" + i).value.split("\n").map(x => x.trim()).filter(Boolean) }));
+      store.set("admin_lulusan", { profil, cpl });
+      logAct("Mengubah", "Halaman", "Profil Lulusan & CPL");
+      toast("Profil Lulusan & CPL disimpan.");
+    });
+  }
+
+  /* ========== EDITOR 5: FASILITAS & LABORATORIUM ========== */
+  function openLab() {
+    const labs = getLab();
+    $("#body").innerHTML = subBar(
+      "Fasilitas & Laboratorium",
+      "Edit nama, deskripsi, dan daftar modul praktikum tiap laboratorium. Untuk mengganti foto asli lab, unggah album kategori Fasilitas di Galeri.",
+      "fasilitas.html",
+      `<a class="ibtn pri" href="galeri.html">${ic("image")} Ganti Foto Lab di Galeri</a>`
+    ) + `
+      <form id="f-lab">
+        ${labs.map((l, i) => `<div class="ed-card">
+          <h3>Laboratorium 0${i + 1}: ${esc(l.nama)}</h3>
+          <div class="form-grid" style="margin-top:12px">
+            <div class="field"><label>Nama laboratorium</label><input class="input" id="lb-n-${i}" value="${esc(l.nama)}" required></div>
+            <div class="field"><label>Deskripsi singkat</label><input class="input" id="lb-d-${i}" value="${esc(l.desk)}" required></div>
+            <div class="field full"><label>Daftar modul praktikum (satu baris = satu modul)</label><textarea class="input" id="lb-p-${i}" rows="4">${esc((l.praktikum || []).join("\n"))}</textarea></div>
+          </div>
+        </div>`).join("")}
+        <div class="ed-acts"><button type="submit" class="btn btn-navy">Simpan semua laboratorium</button></div>
+      </form>`;
+    bindBack();
+    $("#f-lab").addEventListener("submit", e => {
+      e.preventDefault();
+      const next = labs.map((l, i) => ({
+        ...l,
+        nama: $("#lb-n-" + i).value.trim() || l.nama,
+        desk: $("#lb-d-" + i).value.trim(),
+        praktikum: $("#lb-p-" + i).value.split("\n").map(x => x.trim()).filter(Boolean),
+      }));
+      store.set("admin_lab", next);
+      logAct("Mengubah", "Halaman", "Fasilitas & Laboratorium");
+      toast("Data laboratorium disimpan.");
+    });
+  }
+
+  /* ========== EDITOR 6: PENELITIAN & PRESTASI MAHASISWA ========== */
+  function openPrestasi() {
+    crud({
+      key: "admin_prestasi",
+      noun: "Prestasi",
+      intro: subBar("Penelitian & Prestasi Mahasiswa", "Tambah, ubah, atau hapus capaian prestasi mahasiswa yang tampil di halaman Penelitian.", "penelitian.html"),
+      cols: [
+        { label: "Capaian", render: r => `<b style="color:var(--ink)">${esc(r.juara)}</b><div class="pg-sub">${esc(r.lomba)}</div>` },
+        { label: "Tim / Mahasiswa", render: r => esc(r.tim) },
+        { label: "Tahun", render: r => `<span class="tag">${esc(r.tahun)}</span>` },
+      ],
+      fields: [
+        { k: "juara", label: "Peringkat / Gelar", req: true },
+        { k: "tahun", label: "Tahun", type: "number", def: new Date().getFullYear(), req: true },
+        { k: "lomba", label: "Nama kompetisi / kegiatan", full: true, req: true },
+        { k: "tim", label: "Nama tim / mahasiswa", full: true, req: true },
+        { k: "foto", label: "Foto dokumentasi (opsional)", type: "image", max: 1200, full: true },
+      ],
+    });
+    bindBack();
+  }
+
+  /* ========== EDITOR 7: PMB (BIAYA KULIAH & FAQ) ========== */
+  function openPmb() {
+    const pmb = getPmbConfig();
+    $("#body").innerHTML = subBar("Pendaftaran (PMB) — Biaya Kuliah & FAQ", "Isi biaya pendaftaran, SPP, dan dana gedung tiap jalur agar kalkulator biaya otomatis muncul di halaman PMB.", "pmb.html") + `
+      <form id="f-pmb">
+        <div class="ed-card">
+          <h3>Rincian Biaya per Jalur Pendaftaran (Rupiah)</h3>
+          <p class="ed-desc">Kosongkan atau isi 0 bila biaya resmi belum ditetapkan. Jika semua jalur terisi angka &gt; 0, kalkulator estimasi biaya di halaman PMB aktif otomatis.</p>
+          ${pmb.jalur.map((j, i) => `<div class="ed-row" style="grid-template-columns:1.1fr 1fr 1fr 1fr">
+            <div class="field" style="margin:0"><label>Jalur</label><input class="input" value="${esc(j.nama)}" readonly></div>
+            <div class="field" style="margin:0"><label>Daftar (Rp)</label><input class="input" type="number" min="0" id="pm-df-${i}" value="${j.daftar || ""}" placeholder="mis. 300000"></div>
+            <div class="field" style="margin:0"><label>SPP / Smt (Rp)</label><input class="input" type="number" min="0" id="pm-sp-${i}" value="${j.spp || ""}" placeholder="mis. 4500000"></div>
+            <div class="field" style="margin:0"><label>Gedung (Rp)</label><input class="input" type="number" min="0" id="pm-gd-${i}" value="${j.gedung || ""}" placeholder="mis. 5000000"></div>
+          </div>`).join("")}
+        </div>
+        <div class="ed-card">
+          <h3>Pertanyaan Umum (FAQ) PMB</h3>
+          <p class="ed-desc">Format tiap baris: <code>Pertanyaan | Jawaban</code></p>
+          <div class="field"><textarea class="input" id="pm-faq" rows="7">${esc(pmb.faq.map(x => x[0] + " | " + x[1]).join("\n"))}</textarea></div>
+          <div class="ed-acts"><button type="submit" class="btn btn-navy">Simpan pengaturan PMB</button></div>
+        </div>
+      </form>`;
+    bindBack();
+    $("#f-pmb").addEventListener("submit", e => {
+      e.preventDefault();
+      const num = id => { const v = +$("#" + id).value; return v > 0 ? v : undefined; };
+      const jalur = pmb.jalur.map((j, i) => ({ id: j.id, daftar: num("pm-df-" + i), spp: num("pm-sp-" + i), gedung: num("pm-gd-" + i) }));
+      const faq = $("#pm-faq").value.split("\n").map(x => x.split("|").map(s => s.trim())).filter(a => a[0] && a[1]);
+      store.set("admin_pmb", { jalur, faq: faq.length ? faq : pmb.faq });
+      logAct("Mengubah", "Halaman", "Biaya & FAQ Pendaftaran (PMB)");
+      toast("Data PMB disimpan.");
+    });
+  }
+
+  /* ========== TAB UTAMA: SEMUA HALAMAN SITUS ========== */
+  function renderUtama() {
+    const dok = getUnduhan(), dokOk = dok.filter(x => x.file || x.url).length;
+    const rps = getRps(), rpsOk = rps.filter(x => x.file || x.url).length;
+    const customCount = db.all("admin_halaman").filter(r => !isBuiltIn(r)).length;
+    const pmb = getPmbConfig(), feeOn = pmb.jalur.every(j => j.daftar > 0 && j.spp > 0 && j.gedung > 0);
+    let fBag = "Semua";
+
+    const pages = [
+      { id: "unduhan", ico: "download", judul: "Unduhan Dokumen", url: "unduhan.html", bag: "Akademik", status: `${dokOk}/${dok.length} berkas aktif`, st: dokOk > 1 ? "ok" : "warn", desc: "Upload PDF/DOCX pedoman, formulir TA & KP, sertifikat akreditasi, atau tautan Drive", act: "Kelola Berkas", fn: openUnduhan },
+      { id: "rps", ico: "book", judul: "Kurikulum & RPS Mata Kuliah", url: "rps.html", bag: "Akademik", status: `${rpsOk}/${rps.length} RPS tersedia`, st: rpsOk > 0 ? "ok" : "warn", desc: "Daftar mata kuliah, SKS, upload PDF RPS, atau tautan Google Drive RPS", act: "Kelola RPS", link: "rps.html" },
+      { id: "profil", ico: "building", judul: "Profil Program Studi, Visi & Misi", url: "profil.html", bag: "Profil", status: "Siap diubah", st: "ok", desc: "Paragraf sekilas program studi, pernyataan visi, dan butir-butir misi", act: "Kelola Konten", fn: openProfil },
+      { id: "ta", ico: "clipboard", judul: "Kerja Praktik & Tugas Akhir", url: "tugas-akhir.html", bag: "Akademik", status: `${getTaConfig().syarat.length} syarat sidang`, st: "ok", desc: "Checklist syarat sidang, FAQ KP & TA, serta tautan pedoman & formulir", act: "Kelola Konten", fn: openTa },
+      { id: "lulusan", ico: "target", judul: "Profil Lulusan & CPL", url: "lulusan.html", bag: "Akademik", status: `${getLulusan().profil.length} peran lulusan`, st: "ok", desc: "Peran profil lulusan dan rumusan CPL (4 aspek SN-DIKTI)", act: "Kelola Konten", fn: openLulusan },
+      { id: "lab", ico: "flask", judul: "Fasilitas & Laboratorium", url: "fasilitas.html", bag: "Profil", status: `${getLab().length} laboratorium`, st: "ok", desc: "Deskripsi laboratorium, modul praktikum, dan pintasan foto lab di Galeri", act: "Kelola Lab", fn: openLab },
+      { id: "prestasi", ico: "award", judul: "Penelitian & Prestasi", url: "penelitian.html", bag: "Profil", status: `${getPrestasi().length} prestasi`, st: "ok", desc: "Tambah/ubah prestasi mahasiswa beserta foto dokumentasi", act: "Kelola Prestasi", fn: openPrestasi },
+      { id: "pmb", ico: "cap", judul: "Pendaftaran Mahasiswa Baru (PMB)", url: "pmb.html", bag: "PMB", status: feeOn ? "Kalkulator aktif" : "Biaya belum diisi", st: feeOn ? "ok" : "warn", desc: "Biaya kuliah 6 jalur (aktifkan kalkulator otomatis) & pertanyaan umum PMB", act: "Kelola PMB", fn: openPmb },
+    ];
+
+    $("#body").innerHTML = `
+      <div class="adm-intro">
+        <div class="adm-intro-ic">${ic("file")}</div>
+        <div>
+          <b>Pusat Pengelolaan Semua Halaman &amp; Dokumen Situs</b>
+          <p>Pilih halaman untuk mengubah konten, mengunggah PDF pedoman/formulir, memperbarui RPS, atau mengatur biaya PMB. Gunakan tab <b>Halaman Tambahan</b> untuk membuat halaman baru ke dropdown navigasi.</p>
+        </div>
+      </div>
+      <div class="atabs">
+        <button type="button" class="atab on" data-tab="utama">Semua Halaman Situs <span>${pages.length}</span></button>
+        <button type="button" class="atab" data-tab="tambahan">Halaman Tambahan <span>${customCount}</span></button>
+      </div>
+      <div class="toolbar">
+        <label class="search"><span class="sr-only">Cari halaman</span>${ic("search")}<input class="input" id="core-q" type="search" placeholder="Cari halaman atau fitur (mis. PDF, RPS, PMB, Visi)"></label>
+        <div class="fchips" id="core-chips" style="margin:0"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="pg-tbl">
+          <colgroup>
+            <col>
+            <col style="width:115px">
+            <col style="width:170px">
+            <col style="width:246px">
+          </colgroup>
+          <thead><tr><th>Halaman</th><th>Bagian</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+          <tbody id="core-tb"></tbody>
+        </table>
+      </div>
+      <div class="pg-quick">
+        <h3>Halaman Dinamis dengan Menu Khusus di Sidebar</h3>
+        <div class="pg-qlinks">
+          <a href="pengumuman.html">${ic("bell")}Pengumuman</a>
+          <a href="berita.html">${ic("news")}Berita</a>
+          <a href="lowongan.html">${ic("briefcase")}Karier &amp; Lowongan</a>
+          <a href="galeri.html">${ic("image")}Galeri &amp; Foto Lab</a>
+          <a href="dosen.html">${ic("users")}Dosen &amp; Foto Pimpinan</a>
+          <a href="rps.html">${ic("book")}Mata Kuliah &amp; RPS</a>
+          ${isSuper() ? `<a href="pengaturan.html">${ic("settings")}Identitas &amp; Kontak Website</a>` : ""}
+        </div>
+      </div>`;
+
+    const drawCore = () => {
+      const q = ($("#core-q")?.value || "").trim().toLowerCase();
+      const groups = ["Semua", "Akademik", "Profil", "PMB"];
+      $("#core-chips").innerHTML = groups.map(g => {
+        const n = g === "Semua" ? pages.length : pages.filter(p => p.bag === g).length;
+        return `<button type="button" class="fchip${fBag === g ? " on" : ""}" data-g="${g}">${g}<span>${n}</span></button>`;
+      }).join("");
+      const list = pages.filter(p => (fBag === "Semua" || p.bag === fBag) && (p.judul + " " + p.desc + " " + p.url + " " + p.bag).toLowerCase().includes(q));
+      $("#core-tb").innerHTML = list.length ? list.map(p => `<tr>
+        <td>
+          <div class="pg-cell">
+            <span class="pg-ic">${ic(p.ico)}</span>
+            <div class="pg-info">
+              <div class="pg-name"><b>${esc(p.judul)}</b><span class="pg-url">/${esc(p.url)}</span></div>
+              <div class="pg-desc" title="${esc(p.desc)}">${esc(p.desc)}</div>
+            </div>
+          </div>
+        </td>
+        <td><span class="tag">${esc(p.bag)}</span></td>
+        <td><span class="st-dot ${p.st}"><i></i>${esc(p.status)}</span></td>
+        <td class="act">
+          <a class="ibtn view" href="../${p.url}" target="_blank" rel="noopener">${ic("external")}Lihat</a>
+          ${p.link ? `<a class="ibtn pri eq" href="${p.link}">${ic("edit")}${esc(p.act)}</a>`
+            : `<button type="button" class="ibtn pri eq" data-open="${p.id}">${ic("edit")}${esc(p.act)}</button>`}
+        </td>
+      </tr>`).join("") : `<tr><td colspan="4" class="empty">Tidak ada halaman yang cocok.</td></tr>`;
+    };
+
+    drawCore();
+    $("#core-q").addEventListener("input", drawCore);
+    $("#core-chips").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { fBag = b.dataset.g; drawCore(); } });
+    $$(".atab").forEach(b => b.onclick = () => renderHome(b.dataset.tab));
+    $("#core-tb").addEventListener("click", e => {
+      const b = e.target.closest("[data-open]"); if (!b) return;
+      pages.find(p => p.id === b.dataset.open)?.fn();
+    });
+  }
+
+  /* ========== TAB KEDUA: HALAMAN TAMBAHAN (CUSTOM PAGES) ========== */
+  function renderTambahan() {
+    const coreCount = 8;
+    const customCount = db.all("admin_halaman").filter(r => !isBuiltIn(r)).length;
+    const ctl = crud({
+      key: "admin_halaman",
+      noun: "Halaman tambahan",
+      defaults: { status: "Terbit", diubah: today(), bawaan: false },
+      onSave: data => ({ ...data, diubah: today(), bawaan: false }),
+      filterFn: r => !isBuiltIn(r) && (activeBagian === "Semua" || (r.bagian || "Profil") === activeBagian),
+      rowClass: r => (r.status || "Terbit") === "Draf" ? "muted" : "",
+      emptyText: "Belum ada halaman tambahan. Klik '+ Tambah halaman tambahan' untuk membuat halaman baru yang tampil di menu navigasi.",
+      intro: `
+        <div class="adm-intro">
+          <div class="adm-intro-ic">${ic("plus")}</div>
+          <div>
+            <b>Halaman Tambahan (Custom Pages)</b>
+            <p>Buat halaman informasi baru (misalnya <i>Promosi</i>, <i>Kerja Sama</i>, atau <i>Beasiswa</i>). Halaman berstatus <b>Terbit</b> otomatis tampil di dropdown menu navigasi dan pencarian cepat (<code>Ctrl+K</code>).</p>
+          </div>
+        </div>
+        <div class="atabs">
+          <button type="button" class="atab" data-tab="utama">Semua Halaman Situs <span>${coreCount}</span></button>
+          <button type="button" class="atab on" data-tab="tambahan">Halaman Tambahan <span id="tab-cnt">${customCount}</span></button>
+        </div>`,
+      filters: `<div class="fchips" id="pg-chips" role="tablist" aria-label="Filter bagian menu"></div>`,
+      cols: [
+        {
+          label: "Judul halaman",
+          render: r => `<div class="pg-title"><b style="color:var(--ink)">${esc(r.judul)}</b><span class="tag tag-new">Tambahan</span></div>
+            <div class="pg-sub">${esc(r.ringkas || String(r.isi || "").split("\n")[0].slice(0, 90))}<span class="pg-url">/halaman.html?id=${r.id}</span></div>`,
+        },
+        { label: "Bagian menu", render: r => `<span class="tag">${esc(r.bagian || "Profil")}</span>` },
+        { label: "Status", render: r => (r.status || "Terbit") === "Draf" ? '<span class="tag tag-draft">Draf</span>' : '<span class="tag tag-ok">Terbit</span>' },
+        { label: "Terakhir diubah", render: r => `<span style="white-space:nowrap">${fmtDate(r.diubah)}</span>` },
+      ],
+      extraAct: r => `<a class="ibtn view" href="${customHref(r)}" target="_blank" rel="noopener">${ic("external")}${(r.status || "Terbit") === "Draf" ? "Pratinjau" : "Lihat"}</a>`,
+      fields: [
+        { k: "judul", label: "Judul halaman", req: true, full: true },
+        { k: "bagian", label: "Bagian menu navigasi", type: "select", options: ["Profil", "Akademik", "Informasi"], help: "Halaman otomatis masuk ke dropdown menu ini saat berstatus Terbit." },
+        { k: "status", label: "Status publikasi", type: "select", options: ["Terbit", "Draf"], def: "Terbit" },
+        { k: "ringkas", label: "Subjudul / ringkasan singkat", full: true },
+        { k: "gambar", label: "Gambar sampul (opsional)", type: "image", max: 1400, full: true },
+        { k: "isi", label: "Isi halaman", type: "textarea", rows: 10, full: true, req: true, help: "Pisahkan paragraf dengan baris baru. Awalan '## ' untuk subjudul dan '- ' untuk daftar poin." },
+      ],
+      afterDraw(allRows) {
+        const cust = allRows.filter(r => !isBuiltIn(r));
+        const cntEl = $("#tab-cnt"); if (cntEl) cntEl.textContent = cust.length;
+        const groups = ["Semua", "Profil", "Akademik", "Informasi"];
+        $("#pg-chips").innerHTML = groups.map(g => {
+          const n = g === "Semua" ? cust.length : cust.filter(r => (r.bagian === "Fasilitas" ? "Profil" : (r.bagian || "Profil")) === g).length;
+          return `<button type="button" class="fchip${activeBagian === g ? " on" : ""}" data-g="${g}">${g}<span>${n}</span></button>`;
+        }).join("");
+      },
+    });
+    $$(".atab").forEach(b => b.onclick = () => renderHome(b.dataset.tab));
+    $("#pg-chips").addEventListener("click", e => {
+      const b = e.target.closest("[data-g]"); if (!b) return;
+      activeBagian = b.dataset.g; ctl.draw();
+    });
+  }
+
+  function renderHome(tab) {
+    activeTab = tab || "utama";
+    if (activeTab === "tambahan") renderTambahan();
+    else renderUtama();
+  }
+
+  renderHome("utama");
 };
 </script>
 </body>

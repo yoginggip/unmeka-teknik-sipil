@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261117m6">
+<link rel="stylesheet" href="assets/css/style.css?v=20261117h3">
 </head>
 <body>
 <div id="site-header"></div>
@@ -34,10 +34,6 @@
       <div class="hero-logo"><img src="assets/img/logo-white-659.png" alt="Universitas Nusa Megarkencana" width="178" height="54"><span><b>Fakultas Teknik dan Informatika</b>Program Studi Sarjana Teknik Sipil</span></div>
       <h1><span class="sr-only">Program Studi Teknik Sipil Universitas Nusa Megarkencana</span><span aria-hidden="true">Teknik Sipil membangun<br><span class="flip" id="flip"><span class="flip-w" id="flip-w">masa depan.</span></span></span></h1>
       <p>Menyiapkan sarjana teknik yang terampil dan profesional dalam merencanakan, merancang, dan membangun infrastruktur untuk pembangunan berkelanjutan.</p>
-      <form class="hero-search" id="hs" role="search">
-        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hs-in" type="search" placeholder="Cari mata kuliah, dosen, atau berita" aria-label="Cari di situs Teknik Sipil" autocomplete="off" readonly>
-        <button type="submit">Telusuri</button>
-      </form>
       <div class="actions">
         <a class="btn btn-primary" href="pmb.html">Informasi Pendaftaran <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <a class="btn btn-light" href="profil.html">Profil Program Studi</a>
@@ -125,7 +121,7 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261116zz3"></script>
+<script src="assets/js/app.js?v=20261117h3"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script>
 window.pageInit = function () {
@@ -162,24 +158,6 @@ window.pageInit = function () {
       setTimeout(() => { wi = (wi + 1) % WORDS.length; fw.innerHTML = spell(WORDS[wi], "in"); }, 520);
     }, 3200);
   }
-
-  /* kolom cari hero: placeholder mengetik sendiri, klik membuka pencarian situs */
-  const hs = $("#hs"), hin = $("#hs-in");
-  const HINTS = ["Cari mata kuliah Statika", "Cari dosen pembimbing", "Cari RPS mata kuliah", "Cari berita kampus", "Cari lowongan magang"];
-  if (!still) {
-    let hi = 0, ci = 0, del = false;
-    const type = () => {
-      const t = HINTS[hi];
-      ci += del ? -1 : 1; hin.placeholder = t.slice(0, ci) + (ci < t.length || del ? "|" : "");
-      let wait = del ? 35 : 70;
-      if (!del && ci === t.length) { del = true; wait = 1600; }
-      else if (del && ci === 0) { del = false; hi = (hi + 1) % HINTS.length; wait = 300; }
-      setTimeout(type, wait);
-    };
-    type();
-  }
-  const openS = e => { e?.preventDefault(); window.openSiteSearch?.(""); };
-  hs.addEventListener("submit", openS); hin.addEventListener("click", openS); hin.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") openS(e); });
 
   $("#facts").innerHTML = [["shield", "Akreditasi", s.akreditasi], ["cap", "Jenjang", "Sarjana (S1)"], ["award", "Gelar Lulusan", "Sarjana Teknik (S.T.)"], ["pin", "Kampus", "Kota Yogyakarta"]]
     .map(f => `<li><span class="fi">${ic(f[0])}</span><div><small>${f[1]}</small><b>${f[2]}</b></div></li>`).join("");

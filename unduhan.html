@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261117m6">
+<link rel="stylesheet" href="assets/css/style.css?v=20261117h3">
 </head>
 <body>
 <div id="site-header"></div>
@@ -34,16 +34,16 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261116zz3"></script>
+<script src="assets/js/app.js?v=20261117h3"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
 window.pageInit = function () {
-  const L = D.unduhan, kats = [...new Set(L.map(x => x.kat))];
-  const row = x => `<div class="dlr reveal"><span class="ft">${esc(x.jenis)}</span><div class="dl-t"><b>${esc(x.judul)}</b><small>${esc(x.ket)}</small></div>
-    ${x.url ? `<a class="btn btn-outline btn-sm go" href="${esc(x.url)}" target="_blank" rel="noopener">${ic(x.jenis === "Tautan" ? "external" : "download")} ${x.jenis === "Tautan" ? "Buka" : "Unduh"}</a>` : `<span class="na">Segera tersedia</span>`}</div>`;
-  $("#view").innerHTML = (L.some(x => x.contoh) ? `<p class="job-note">${ic("info")}<span>Dokumen bertanda <b>Contoh</b> menunggu berkas resmi dari program studi. Tombol unduh aktif setelah berkas diunggah.</span></p>` : "")
-    + kats.map(k => `<div class="dl-group"><h2>${k}</h2>${L.filter(x => x.kat === k).map(row).join("")}</div>`).join("");
+  const L = getUnduhan(), kats = [...new Set(L.map(x => x.kat))];
+  const row = x => `<div class="dlr reveal"><span class="ft">${esc(x.jenis)}</span><div class="dl-t"><b>${esc(x.judul)}${x.file ? ` <small style="font-weight:500;color:var(--navy-700)">(${esc(x.file.nama)})</small>` : ""}</b><small>${esc(x.ket)}</small></div>
+    ${docAction(x)}</div>`;
+  $("#view").innerHTML = (L.some(x => x.contoh && !x.file && !x.url) ? `<p class="job-note">${ic("info")}<span>Beberapa dokumen masih menunggu berkas resmi dari program studi. Tombol unduh aktif otomatis setelah berkas diunggah melalui panel admin.</span></p>` : "")
+    + kats.map(k => `<div class="dl-group"><h2>${esc(k)}</h2>${L.filter(x => x.kat === k).map(row).join("")}</div>`).join("");
   $$("#view .reveal").forEach(el => el.classList.add("in"));
 };
 </script>

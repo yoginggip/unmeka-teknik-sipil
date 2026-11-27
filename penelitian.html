@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261117m6">
+<link rel="stylesheet" href="assets/css/style.css?v=20261117h3">
 </head>
 <body>
 <div id="site-header"></div>
@@ -90,7 +90,7 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261116zz3"></script>
+<script src="assets/js/app.js?v=20261117h3"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
@@ -101,13 +101,13 @@ window.pageInit = function () {
     <span class="rs-mk">${(b.mk || []).slice(0, 3).map(m => `<i>${esc(m)}</i>`).join("")}</span>${ic("arrow")}</a>`).join("");
 
   /* prestasi: kartu besar untuk capaian utama, sisanya di samping */
-  const pr = D.prestasi;
+  const pr = getPrestasi();
   if (pr.length) {
     const [top, ...rest] = pr;
-    $("#pres").innerHTML = `<figure class="rs-hero">${top.foto ? `<img src="${IMG(top.foto)}" alt="${esc(top.tim)}" loading="lazy">` : ""}
-      <figcaption><span class="rs-trophy">${ic("award")}${esc(top.juara)}</span><b>${esc(top.lomba)}</b><small>${esc(top.tim)} · ${top.tahun}</small></figcaption></figure>
-      <div class="rs-side">${rest.map(p => `<div class="rs-item">${p.foto ? `<img src="${IMG(p.foto)}" alt="${esc(p.tim)}" loading="lazy">` : `<span class="rs-ph">${ic("award")}</span>`}
-        <div><span class="rs-badge">${esc(p.juara)}</span><b>${esc(p.lomba)}</b><small>${esc(p.tim)} · ${p.tahun}</small></div></div>`).join("")}
+    $("#pres").innerHTML = `<figure class="rs-hero">${top.foto ? `<img src="${SRC(top.foto)}" alt="${esc(top.tim)}" loading="lazy">` : ""}
+      <figcaption><span class="rs-trophy">${ic("award")}${esc(top.juara)}</span><b>${esc(top.lomba)}</b><small>${esc(top.tim)} · ${esc(top.tahun)}</small></figcaption></figure>
+      <div class="rs-side">${rest.map(p => `<div class="rs-item">${p.foto ? `<img src="${SRC(p.foto)}" alt="${esc(p.tim)}" loading="lazy">` : `<span class="rs-ph">${ic("award")}</span>`}
+        <div><span class="rs-badge">${esc(p.juara)}</span><b>${esc(p.lomba)}</b><small>${esc(p.tim)} · ${esc(p.tahun)}</small></div></div>`).join("")}
         <a class="rs-more" href="galeri.html?id=1">Lihat album GAMA CUP 2026 ${ic("arrow")}</a></div>`;
   } else $("#prestasi").hidden = true;
 };

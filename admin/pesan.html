@@ -8,28 +8,183 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="admin.css?v=20261116zo">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261117h4">
+<style>
+.msg-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;background:var(--bg-soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:.86rem}
+.msg-meta small{display:block;font-size:.74rem;color:var(--muted);margin-bottom:2px}
+.msg-meta b{color:var(--ink)}
+.msg-box{background:#fff;border:1px solid var(--line);border-left:3px solid var(--navy-800);border-radius:8px;padding:14px 16px;margin-bottom:18px;white-space:pre-line;line-height:1.68;color:var(--text);font-size:.92rem}
+.msg-replied{display:flex;align-items:center;gap:8px;font-size:.82rem;color:#176233;background:#e8f6ee;border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.msg-replied .icon{width:15px;height:15px;flex-shrink:0}
+.msg-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:14px}
+@media(max-width:560px){.msg-meta{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261116zz3"></script>
-<script src="admin.js?v=20261116zo"></script>
+<script src="../assets/js/app.js?v=20261117h3"></script>
+<script src="admin.js?v=20261117h3"></script>
 <script>
 window.pageInit = function () {
-  if (!shell("Pesan Masuk", "")) return;
-  crud({
-    key: "admin_pesan", noun: "Pesan", noAdd: true, emptyText: "Belum ada pesan dari formulir kontak.",
-    rowClass: r => r.baca ? "" : "unread",
-    onOpen: item => { const all = db.all("admin_pesan"); const m = all.find(x => x.id === item.id); if (m) { m.baca = true; db.save("admin_pesan", all); } },
-    cols: [
-      { label: "Pengirim", render: r => `${esc(r.nama)}<div class="meta">${esc(r.email)}</div>` },
-      { label: "Keperluan", render: r => `<span class="tag">${esc(r.topik)}</span>` },
-      { label: "Pesan", render: r => `<span style="display:block;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.pesan)}</span>` },
-      { label: "Tanggal", render: r => `<span style="white-space:nowrap">${fmtDate(r.tanggal)}</span>` },
-    ],
-    fields: [{ k: "nama", label: "Nama", ro: true }, { k: "email", label: "Email", ro: true }, { k: "topik", label: "Keperluan", ro: true }, { k: "tanggal", label: "Tanggal", ro: true }, { k: "pesan", label: "Pesan", type: "textarea", rows: 6, full: true, ro: true }],
+  if (!shell("Pesan Masuk", `
+    <div class="adm-intro">
+      <div class="adm-intro-ic">${ic("inbox")}</div>
+      <div>
+        <b>Kotak Masuk Formulir Kontak</b>
+        <p>Setiap pesan dari halaman Kontak masuk ke sini. Klik <b>Buka &amp; Balas</b> untuk membaca isi pesan, membalas ke email pengirim, dan mencatat status tindak lanjut (pada versi backend Laravel, balasan dikirim otomatis via SMTP).</p>
+      </div>
+    </div>
+    <div class="kpi kpi3" id="ms-kpi"></div>
+    <div class="toolbar">
+      <label class="search"><span class="sr-only">Cari pesan</span>${ic("search")}<input class="input" id="mq" type="search" placeholder="Cari pengirim, email, topik, atau isi pesan"></label>
+      <div class="fchips" id="ms-chips" style="margin:0"></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Pengirim</th><th>Keperluan</th><th>Pesan</th><th>Status</th><th>Tanggal</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>`)) return;
+
+  let filter = "Semua";
+
+  const syncSidebarBadge = all => {
+    const unread = all.filter(p => !p.baca).length;
+    const link = $('.side a.nl[href="pesan.html"]');
+    if (!link) return;
+    let badge = $(".badge-n", link);
+    if (unread) {
+      if (!badge) { badge = document.createElement("span"); badge.className = "badge-n"; link.append(badge); }
+      badge.textContent = unread;
+    } else badge?.remove();
+  };
+
+  const statusOf = r => r.dibalas ? ["ok", "Sudah dibalas"] : r.baca ? ["", "Dibaca"] : ["warn", "Baru"];
+
+  const draw = () => {
+    const all = db.all("admin_pesan");
+    syncSidebarBadge(all);
+    const unread = all.filter(p => !p.baca).length;
+    const replied = all.filter(p => p.dibalas).length;
+
+    $("#ms-kpi").innerHTML = [
+      ["inbox", all.length, "Total pesan masuk"],
+      ["bell", unread, "Belum dibaca"],
+      ["check", replied, "Sudah dibalas"],
+    ].map(([ico, n, lbl]) => `<div class="card"><span class="ci">${ic(ico)}</span><div><b>${n}</b><span>${lbl}</span></div></div>`).join("");
+
+    const groups = [
+      ["Semua", all.length],
+      ["Baru", unread],
+      ["Belum dibalas", all.length - replied],
+      ["Sudah dibalas", replied],
+    ];
+    $("#ms-chips").innerHTML = groups.map(([g, n]) => `<button type="button" class="fchip${filter === g ? " on" : ""}" data-g="${g}">${g}<span>${n}</span></button>`).join("");
+
+    const q = $("#mq").value.trim().toLowerCase();
+    const rows = all.filter(r => {
+      if (filter === "Baru" && r.baca) return false;
+      if (filter === "Belum dibalas" && r.dibalas) return false;
+      if (filter === "Sudah dibalas" && !r.dibalas) return false;
+      return (r.nama + " " + r.email + " " + r.topik + " " + r.pesan).toLowerCase().includes(q);
+    });
+
+    $("#tb").innerHTML = rows.length ? rows.map(r => {
+      const [cls, lbl] = statusOf(r);
+      return `<tr class="${r.baca ? "" : "unread"}">
+        <td><b style="color:var(--ink)">${esc(r.nama)}</b><div class="meta">${esc(r.email)}</div></td>
+        <td><span class="tag">${esc(r.topik)}</span></td>
+        <td><span style="display:block;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.pesan)}</span></td>
+        <td><span class="st-dot ${cls}"><i></i>${lbl}</span></td>
+        <td><span style="white-space:nowrap">${fmtDate(r.tanggal)}</span></td>
+        <td class="act">
+          <button class="ibtn pri" data-a="open" data-id="${r.id}">${ic("mail")}Buka &amp; Balas</button>
+          <button class="ibtn del" data-a="del" data-id="${r.id}">${ic("trash")}Hapus</button>
+        </td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="6" class="empty">Belum ada pesan yang sesuai.</td></tr>`;
+  };
+
+  const openMsg = id => {
+    const all = db.all("admin_pesan");
+    const m = all.find(x => x.id === id);
+    if (!m) return;
+    if (!m.baca) { m.baca = true; db.save("admin_pesan", all); draw(); }
+
+    const defaultReply = `Yth. ${m.nama},\n\nTerima kasih telah menghubungi Program Studi S1 Teknik Sipil Universitas Nusa Megarkencana.\n\nTerkait pertanyaan Anda mengenai ${m.topik}, berikut informasi yang dapat kami sampaikan:\n\n\nHormat kami,\n${sesi()?.nama || "Admin Program Studi Teknik Sipil"}\nUniversitas Nusa Megarkencana`;
+
+    openModal(`
+      <h2 style="font-size:1.2rem;margin-bottom:16px">Detail &amp; Balas Pesan</h2>
+      <div class="msg-meta">
+        <div><small>Pengirim</small><b>${esc(m.nama)}</b></div>
+        <div><small>Email</small><a class="link" href="mailto:${esc(m.email)}" style="font-size:.86rem">${esc(m.email)}</a></div>
+        <div><small>Keperluan</small><b>${esc(m.topik)}</b></div>
+        <div><small>Tanggal masuk</small><b>${fmtDate(m.tanggal)}</b></div>
+      </div>
+      <div class="field" style="margin-bottom:10px"><label>Isi pesan pengunjung</label></div>
+      <div class="msg-box">${esc(m.pesan)}</div>
+      ${m.dibalas ? `<div class="msg-replied">${ic("check")}<span>Sudah dibalas pada <b>${fmtDate(m.tglBalas || today())}</b> oleh <b>${esc(m.olehBalas || "Admin")}</b>.</span></div>` : ""}
+      <form id="rf" novalidate>
+        <div id="rerr"></div>
+        <div class="field">
+          <label for="r-txt">Tulis balasan ke email pengirim</label>
+          <textarea class="input" id="r-txt" rows="6">${esc(m.balasan || defaultReply)}</textarea>
+          <small class="meta">Simpan arsip balasan untuk menandai pesan sudah ditindaklanjuti, atau klik <b>Kirim via Email</b> untuk langsung membuka aplikasi email.</small>
+        </div>
+        <div class="msg-acts">
+          <button type="button" class="btn btn-outline" onclick="closeModal()">Tutup</button>
+          <button type="submit" class="btn btn-outline" id="btn-save-reply">${ic("check")} Simpan &amp; Tandai Dibalas</button>
+          <button type="button" class="btn btn-navy" id="btn-mailto">${ic("mail")} Kirim via Email</button>
+        </div>
+      </form>`, "form");
+
+    const saveReply = openEmail => {
+      const txt = $("#r-txt").value.trim();
+      if (txt.length < 5) { $("#rerr").innerHTML = '<div class="alert err">Tulis isi balasan minimal 5 karakter.</div>'; return false; }
+      const list = db.all("admin_pesan");
+      const target = list.find(x => x.id === id);
+      if (target) {
+        target.baca = true;
+        target.dibalas = true;
+        target.balasan = txt;
+        target.tglBalas = today();
+        target.olehBalas = sesi()?.nama || "Administrator";
+        db.save("admin_pesan", list);
+      }
+      logAct("Membalas", "Pesan", `${m.nama} (${m.topik})`);
+      draw();
+      if (openEmail) {
+        const subj = encodeURIComponent(`Re: ${m.topik} - Teknik Sipil UNMEKA`);
+        const body = encodeURIComponent(txt);
+        location.href = `mailto:${encodeURIComponent(m.email)}?subject=${subj}&body=${body}`;
+        toast("Membuka aplikasi email & menandai pesan sudah dibalas.");
+      } else {
+        toast("Balasan disimpan & pesan ditandai sudah dibalas.");
+      }
+      closeModal();
+      return true;
+    };
+
+    $("#rf").addEventListener("submit", e => { e.preventDefault(); saveReply(false); });
+    $("#btn-mailto").addEventListener("click", () => saveReply(true));
+  };
+
+  $("#mq").addEventListener("input", draw);
+  $("#ms-chips").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { filter = b.dataset.g; draw(); } });
+  $("#tb").addEventListener("click", e => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const id = +b.dataset.id;
+    if (b.dataset.a === "open") openMsg(id);
+    else if (confirm("Hapus pesan ini? Tindakan ini tidak dapat dibatalkan.")) {
+      const all = db.all("admin_pesan");
+      const gone = all.find(r => r.id === id);
+      db.save("admin_pesan", all.filter(r => r.id !== id));
+      draw(); toast("Pesan dihapus.");
+      if (gone) logAct("Menghapus", "Pesan", `${gone.nama} (${gone.topik})`);
+    }
   });
+  draw();
 };
 </script>
 </body>

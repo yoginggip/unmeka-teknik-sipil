@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261117m6">
+<link rel="stylesheet" href="assets/css/style.css?v=20261117h3">
 </head>
 <body>
 <div id="site-header"></div>
@@ -34,7 +34,7 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261116zz3"></script>
+<script src="assets/js/app.js?v=20261117h3"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
@@ -48,24 +48,55 @@ window.pageInit = function () {
     const l = getLowongan(true).find(x => x.id === id);
     if (!l) { v.innerHTML = `<p class="empty">Lowongan tidak ditemukan. <a class="link" href="karier.html">Kembali ke daftar lowongan</a></p>`; return; }
     const lewat = l.batas && l.batas < today();
+    const left = l.batas ? Math.ceil((new Date(l.batas + "T00:00:00") - new Date(today() + "T00:00:00")) / 864e5) : null;
+    const dlTag = lewat ? '<span class="job-dl-tag closed">Ditutup</span>'
+      : left !== null && left <= 7 ? `<span class="job-dl-tag urgent">${left === 0 ? "Hari terakhir" : `Sisa ${left} hari`}</span>`
+      : left !== null ? `<span class="job-dl-tag">Sisa ${left} hari</span>` : "";
+    const metaHTML = `<dl>
+      <div><dt>${ic("briefcase")}Jenis</dt><dd><span class="tag${l.jenis === "Magang" ? " tag-y" : ""}">${esc(l.jenis)}</span></dd></div>
+      <div><dt>${ic("building")}Instansi</dt><dd>${esc(l.instansi)}</dd></div>
+      <div><dt>${ic("pin")}Lokasi</dt><dd>${esc(l.lokasi)}</dd></div>
+      <div><dt>${ic("clock")}Batas lamaran</dt><dd>${fmtDate(l.batas)} ${dlTag}</dd></div>
+    </dl>`;
+    const ctaHTML = l.tautan && !lewat
+      ? `<a class="btn btn-primary" style="width:100%;justify-content:center" href="${esc(l.tautan)}" target="_blank" rel="noopener">Lamar sekarang ${ic("external")}</a>`
+      : `<a class="btn btn-navy" style="width:100%;justify-content:center" href="kontak.html">Tanya program studi</a>`;
+    const bodyHTML = `<article class="job-body">
+      <div class="job-sec">
+        <h2 class="h2">Deskripsi</h2>
+        <p>${esc(l.ringkas || "Informasi rincian lowongan dapat dilihat pada poster atau dengan menghubungi program studi.")}</p>
+      </div>
+      ${l.syarat ? `<div class="job-sec">
+        <h2 class="h2">Persyaratan</h2>
+        <ul class="job-req">${l.syarat.split("\n").map(x => x.trim()).filter(Boolean).map(x => `<li>${ic("check")}<span>${esc(x)}</span></li>`).join("")}</ul>
+      </div>` : ""}
+      <div class="article-foot"><a class="link" href="karier.html" id="back">${ic("arrow")} Semua lowongan</a></div>
+    </article>`;
+
     document.title = `${l.posisi} | Karier Teknik Sipil UNMEKA`;
     $("#crumb").innerHTML = `<a href="index.html">Beranda</a><span aria-hidden="true">/</span><a href="karier.html">Karier</a><span aria-hidden="true">/</span><span>${esc(l.jenis)}</span>`;
     $("#title").textContent = l.posisi;
     $("#sub").textContent = l.instansi;
-    v.innerHTML = `${l.contoh ? note : ""}<div class="job-detail">
-      <article class="article" style="margin:0">
-        ${l.poster ? `<button class="job-poster" id="poster" aria-label="Perbesar poster"><img src="${esc(l.poster)}" alt="Poster ${esc(l.posisi)}"></button><small class="job-poster-note">Klik poster untuk memperbesar</small>` : ""}
-        <h2 class="h2" style="font-size:1.3rem">Deskripsi</h2><p>${esc(l.ringkas)}</p>
-        ${l.syarat ? `<h2 class="h2" style="font-size:1.3rem;margin-top:28px">Persyaratan</h2><ul>${l.syarat.split("\n").filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-        <div class="article-foot"><a class="link" href="karier.html" id="back">${ic("arrow")} Semua lowongan</a></div>
-      </article>
-      <aside class="job-side">
-        <dl><div><dt>Jenis</dt><dd>${esc(l.jenis)}</dd></div><div><dt>Instansi</dt><dd>${esc(l.instansi)}</dd></div><div><dt>Lokasi</dt><dd>${esc(l.lokasi)}</dd></div><div><dt>Batas lamaran</dt><dd>${fmtDate(l.batas)}${lewat ? " (sudah ditutup)" : ""}</dd></div></dl>
-        ${l.tautan && !lewat ? `<a class="btn btn-primary" style="width:100%" href="${esc(l.tautan)}" target="_blank" rel="noopener">Lamar sekarang ${ic("external")}</a>`
-          : `<a class="btn btn-navy" style="width:100%" href="kontak.html">Tanya program studi</a>`}
-      </aside></div>`;
+    v.innerHTML = l.poster
+      ? `${l.contoh ? note : ""}<div class="job-detail has-poster">
+          <div class="job-media">
+            <button class="job-poster" id="poster" aria-label="Perbesar poster">
+              <img src="${esc(SRC(l.poster))}" alt="Poster ${esc(l.posisi)}">
+              <span class="job-zoom">${ic("search")}Perbesar poster</span>
+            </button>
+            <small class="job-poster-note">Klik poster untuk melihat ukuran penuh</small>
+          </div>
+          <div class="job-col">
+            <aside class="job-side job-topcard">${metaHTML}<div class="job-cta">${ctaHTML}</div></aside>
+            ${bodyHTML}
+          </div>
+        </div>`
+      : `${l.contoh ? note : ""}<div class="job-detail">
+          ${bodyHTML}
+          <aside class="job-side">${metaHTML}${ctaHTML}</aside>
+        </div>`;
     $("#back .icon").style.transform = "rotate(180deg)";
-    $("#poster")?.addEventListener("click", () => { openModal(`<figure><img src="${esc(l.poster)}" alt="Poster ${esc(l.posisi)}"></figure>`); $("#gmodal").classList.add("lb"); });
+    $("#poster")?.addEventListener("click", () => { openModal(`<figure><img src="${esc(SRC(l.poster))}" alt="Poster ${esc(l.posisi)}"></figure>`); $("#gmodal").classList.add("lb"); });
     return;
   }
 

@@ -6,12 +6,7 @@ const SEED = {
   admin_lowongan: () => D.lowongan.map(l => ({ ...l })),
   admin_pengumuman: () => D.pengumuman.map(p => ({ ...p })),
   admin_pesan: () => [],
-  admin_halaman: () => [
-    { id: 1, judul: "Profil Program Studi", bagian: "Profil", isi: D.site.prodi + " " + D.site.univ + " berada di bawah " + D.site.fakultas + ".", diubah: "2026-11-03" },
-    { id: 2, judul: "Visi dan Misi", bagian: "Profil", isi: "Visi dan misi program studi sesuai dokumen resmi.", diubah: "2026-11-03" },
-    { id: 3, judul: "Kurikulum", bagian: "Akademik", isi: "Struktur kurikulum dan sebaran mata kuliah per semester.", diubah: "2026-11-03" },
-    { id: 4, judul: "Fasilitas", bagian: "Fasilitas", isi: "Ruang kuliah, laboratorium, dan perpustakaan.", diubah: "2026-11-03" },
-  ],
+  admin_halaman: () => halamanSeed(),
   admin_akun: () => [
     { id: 1, nama: "Aep Saepuloh, ST., MT.", email: "kaprodi.ts@unmeka.ac.id", peran: "Super Admin", status: "Aktif" },
     { id: 2, nama: "Admin Program Studi", email: "admin@unmeka.ac.id", peran: "Admin", status: "Aktif" },
@@ -19,6 +14,8 @@ const SEED = {
   admin_log: () => [],
   admin_galeri: () => D.album.map(a => ({ ...a, foto: a.foto.map(f => [...f]) })),
   admin_rps: () => rpsSeed(),
+  admin_unduhan: () => unduhanSeed(),
+  admin_prestasi: () => D.prestasi.map((p, i) => ({ id: i + 1, ...p })),
 };
 const db = {
   all(k) { let v = store.get(k, null); if (!v) { v = SEED[k](); store.set(k, v); } return v; },
@@ -84,17 +81,20 @@ function crud(cfg) {
   const { key, cols, fields } = cfg;
   /* isian yang nilainya dikelola di memori formulir: gambar, banyak foto, dan berkas dokumen */
   const imgFields = fields.filter(f => ["image", "images", "file"].includes(f.type));
-  $("#body").innerHTML = `<div class="toolbar">
+  $("#body").innerHTML = `${cfg.intro || ""}<div class="toolbar">
       <label class="search"><span class="sr-only">Cari</span>${ic("search")}<input class="input" id="aq" type="search" placeholder="Cari ${cfg.noun.toLowerCase()}"></label>
       ${cfg.noAdd ? "" : `<button class="btn btn-navy" id="add">${ic("plus")} Tambah ${cfg.noun.toLowerCase()}</button>`}</div>
+    ${cfg.filters || ""}
     <div class="table-wrap"><table><thead><tr>${cols.map(c => `<th>${c.label}</th>`).join("")}<th><span class="sr-only">Aksi</span></th></tr></thead><tbody id="tb"></tbody></table></div>`;
   const draw = () => {
     const q = $("#aq").value.trim().toLowerCase();
     /* isi gambar tidak ikut dicari */
-    const rows = db.all(key).filter(r => JSON.stringify(r, (k, v) => imgFields.some(f => f.k === k) ? undefined : v).toLowerCase().includes(q));
+    const allRows = db.all(key);
+    const rows = allRows.filter(r => (!cfg.filterFn || cfg.filterFn(r)) && JSON.stringify(r, (k, v) => imgFields.some(f => f.k === k) ? undefined : v).toLowerCase().includes(q));
     $("#tb").innerHTML = rows.length ? rows.map(r => `<tr class="${cfg.rowClass ? cfg.rowClass(r) : ""}">${cols.map(c => `<td>${c.render ? c.render(r) : esc(r[c.k])}</td>`).join("")}
-      <td class="act"><button class="ibtn" data-a="edit" data-id="${r.id}">${ic(cfg.noAdd ? "file" : "edit")}${cfg.noAdd ? "Buka" : "Ubah"}</button><button class="ibtn del" data-a="del" data-id="${r.id}">${ic("trash")}Hapus</button></td></tr>`).join("")
+      <td class="act">${cfg.extraAct ? cfg.extraAct(r) : ""}<button class="ibtn" data-a="edit" data-id="${r.id}">${ic(cfg.noAdd ? "file" : "edit")}${cfg.noAdd ? "Buka" : "Ubah"}</button>${cfg.canDelete && !cfg.canDelete(r) ? "" : `<button class="ibtn del" data-a="del" data-id="${r.id}">${ic("trash")}Hapus</button>`}</td></tr>`).join("")
       : `<tr><td colspan="${cols.length + 1}" class="empty">${cfg.emptyText || "Belum ada data."}</td></tr>`;
+    if (cfg.afterDraw) cfg.afterDraw(allRows, rows);
   };
   const form = item => {
     const v = item || {};
@@ -187,11 +187,12 @@ function crud(cfg) {
       const miss = fields.find(f => f.req && (Array.isArray(data[f.k]) ? !data[f.k].length : !data[f.k]));
       if (miss) return formErr(`Kolom “${miss.label}” wajib diisi.`);
       const all = db.all(key);
-      if (item) Object.assign(all.find(r => r.id === item.id), data);
-      else all.unshift({ id: Date.now(), ...(cfg.defaults || {}), ...data });
+      const saved = cfg.onSave ? cfg.onSave(data, item) : data;
+      if (item) Object.assign(all.find(r => r.id === item.id), saved);
+      else all.unshift({ id: Date.now(), ...(cfg.defaults || {}), ...saved });
       if (!db.save(key, all)) return formErr("Penyimpanan browser penuh. Hapus beberapa gambar atau berkas, atau gunakan tautan, lalu coba lagi.");
       closeModal(); draw(); toast(item ? "Perubahan disimpan." : `${cfg.noun} ditambahkan.`);
-      if (!cfg.noLog) logAct(item ? "Mengubah" : "Menambah", cfg.noun, data[fields[0].k]);
+      if (!cfg.noLog) logAct(item ? "Mengubah" : "Menambah", cfg.noun, saved[fields[0].k]);
     });
   };
   $("#aq").addEventListener("input", draw);
@@ -202,4 +203,5 @@ function crud(cfg) {
     else if (confirm(`Hapus ${cfg.noun.toLowerCase()} ini? Tindakan ini tidak dapat dibatalkan.`)) { const gone = db.all(key).find(r => r.id === id); db.save(key, db.all(key).filter(r => r.id !== id)); draw(); toast(`${cfg.noun} dihapus.`); if (!cfg.noLog && gone) logAct("Menghapus", cfg.noun, gone[fields[0].k]); }
   });
   draw();
+  return { draw };
 }

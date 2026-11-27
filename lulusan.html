@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261117m6">
+<link rel="stylesheet" href="assets/css/style.css?v=20261117h3">
 </head>
 <body>
 <div id="site-header"></div>
@@ -43,15 +43,16 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261116zz3"></script>
+<script src="assets/js/app.js?v=20261117h3"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
 window.pageInit = function () {
-  $("#pl-list").innerHTML = D.profilLulusan.map(p => `<div class="card reveal"><div class="ci">${ic(p.icon)}</div><h3>${p.t}</h3><p>${p.d}</p></div>`).join("");
-  $("#cpl-note").innerHTML = `${ic("info")}<span>Profil lulusan dan rumusan CPL berikut merupakan contoh rumusan umum. Rumusan resmi mengikuti dokumen kurikulum program studi.</span>`;
+  const { profil, cpl } = getLulusan();
+  $("#pl-list").innerHTML = profil.map(p => `<div class="card reveal"><div class="ci">${ic(p.icon || "briefcase")}</div><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></div>`).join("");
+  $("#cpl-note").innerHTML = `${ic("info")}<span>Profil lulusan dan rumusan CPL berikut dapat diperbarui melalui panel admin (Kelola Halaman) mengikuti dokumen kurikulum resmi program studi.</span>`;
   let n = 0;
-  $("#cpl").innerHTML = D.cpl.map(g => `<div class="card reveal"><h3>${ic("check")}${g.a}</h3><ol>${g.items.map(t => `<li><code>CPL-${String(++n).padStart(2, "0")}</code><span>${t}</span></li>`).join("")}</ol></div>`).join("");
+  $("#cpl").innerHTML = cpl.map(g => `<div class="card reveal"><h3>${ic("check")}${esc(g.a)}</h3><ol>${g.items.map(t => `<li><code>CPL-${String(++n).padStart(2, "0")}</code><span>${esc(t)}</span></li>`).join("")}</ol></div>`).join("");
 };
 </script>
 </body>

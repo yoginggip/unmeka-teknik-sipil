@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halaman | Program Studi Teknik Sipil UNMEKA</title>
+<meta name="description" content="Halaman informasi Program Studi Teknik Sipil Universitas Nusa Megarkencana.">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32x32.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=20261117h3">
+<style>
+.pg-wrap{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:36px;align-items:start}
+@media(max-width:900px){.pg-wrap{grid-template-columns:1fr}}
+.pg-body{background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);padding:34px 36px;box-shadow:var(--shadow)}
+@media(max-width:600px){.pg-body{padding:24px 20px}}
+.pg-cover{width:100%;max-height:380px;object-fit:cover;border-radius:10px;margin-bottom:24px;border:1px solid var(--line)}
+.pg-meta{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;font-size:.86rem;color:var(--muted);padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.pg-meta span{display:inline-flex;align-items:center;gap:6px}
+.pg-meta .icon{width:15px;height:15px;color:var(--navy-700)}
+.pg-prose h2{font-size:1.3rem;margin:26px 0 10px;color:var(--ink)}
+.pg-prose h2:first-child{margin-top:0}
+.pg-prose p{margin-bottom:14px;line-height:1.8;color:var(--text)}
+.pg-prose ul{margin:0 0 16px 20px;display:grid;gap:8px;color:var(--text)}
+.pg-prose li{line-height:1.7}
+.pg-side{display:grid;gap:16px}
+.pg-box{background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);padding:22px}
+.pg-box h3{font-size:.95rem;margin-bottom:12px;color:var(--ink)}
+.pg-links{display:grid;gap:6px}
+.pg-links a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:8px;font-size:.9rem;color:var(--text);background:var(--bg-soft);transition:background .15s,color .15s}
+.pg-links a:hover,.pg-links a.on{background:var(--navy-50);color:var(--navy-800);font-weight:600}
+.pg-links .icon{width:15px;height:15px;flex-shrink:0}
+.pg-draft{background:var(--yellow-100);border:1px solid #ecd27a;color:var(--ink);padding:12px 16px;border-radius:10px;margin-bottom:20px;font-size:.9rem;display:flex;align-items:center;gap:10px}
+</style>
+</head>
+<body>
+<div id="site-header"></div>
+<main id="main">
+<section class="page-head"><div class="bg" id="ph-bg" style="background-image:url(assets/img/web/home-pic-1.jpg)"></div><div class="container">
+  <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Beranda</a><span aria-hidden="true">/</span><span id="ph-sec">Informasi</span><span aria-hidden="true">/</span><span id="ph-crumb">Halaman</span></nav>
+  <h1 id="ph-title">Halaman</h1>
+  <p id="ph-sub">Informasi resmi Program Studi Teknik Sipil Universitas Nusa Megarkencana.</p>
+</div></section>
+
+<section class="section">
+  <div class="container" id="pg-root"></div>
+</section>
+</main>
+<div id="site-footer"></div>
+<script src="assets/js/data.js?v=20261116zz9"></script>
+<script src="assets/js/app.js?v=20261117h3"></script>
+<script src="assets/js/fx.js?v=20261116i" defer></script>
+<script src="assets/js/flair.js?v=20261102n" defer></script>
+<script>
+function renderRichText(raw) {
+  const lines = String(raw || "").replace(/\r/g, "").split("\n");
+  let html = "", inList = false;
+  const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
+  for (const line of lines) {
+    const t = line.trim();
+    if (!t) { closeList(); continue; }
+    if (t.startsWith("## ")) { closeList(); html += `<h2>${esc(t.slice(3).trim())}</h2>`; }
+    else if (/^[-•*]\s+/.test(t)) {
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += `<li>${esc(t.replace(/^[-•*]\s+/, ""))}</li>`;
+    } else { closeList(); html += `<p>${esc(t)}</p>`; }
+  }
+  closeList();
+  return html || "<p>Konten halaman belum diisi.</p>";
+}
+
+window.pageInit = function () {
+  const qs = new URLSearchParams(location.search);
+  const id = +qs.get("id");
+  const preview = qs.get("preview") === "1";
+  const all = getHalaman(true);
+  const p = all.find(x => x.id === id);
+
+  if (!p || (!preview && p.status === "Draf")) {
+    document.title = "Halaman Tidak Ditemukan | Teknik Sipil UNMEKA";
+    $("#ph-title").textContent = p ? "Halaman Belum Diterbitkan" : "Halaman Tidak Ditemukan";
+    $("#ph-sub").textContent = p ? "Halaman ini masih berstatus draf dan belum dipublikasikan untuk umum." : "Halaman yang Anda cari tidak tersedia atau telah dihapus.";
+    $("#pg-root").innerHTML = `<div class="card" style="padding:36px;text-align:center;max-width:620px;margin-inline:auto">
+      <p style="margin:0 auto 20px;color:var(--muted)">Silakan kembali ke beranda atau jelajahi informasi lain mengenai Program Studi Teknik Sipil UNMEKA.</p>
+      <a class="btn btn-navy" href="index.html">Kembali ke Beranda</a>
+    </div>`;
+    return;
+  }
+
+  document.title = `${p.judul} | Program Studi Teknik Sipil UNMEKA`;
+  $("#ph-sec").textContent = p.bagian || "Informasi";
+  $("#ph-crumb").textContent = p.judul;
+  $("#ph-title").textContent = p.judul;
+  $("#ph-sub").textContent = p.ringkas || `Informasi ${p.bagian || "Program Studi"} — Program Studi Teknik Sipil UNMEKA.`;
+  if (p.gambar) $("#ph-bg").style.backgroundImage = `url(${SRC(p.gambar)})`;
+
+  const related = all.filter(x => x.status !== "Draf" && !x.bawaan && x.bagian === p.bagian);
+  const sideLinks = [
+    ["profil.html", "Profil Program Studi"],
+    ["akademik.html", "Kurikulum & Bidang Kajian"],
+    ["pmb.html", "Pendaftaran Mahasiswa Baru"],
+    ["kontak.html", "Hubungi Kami"],
+  ];
+
+  $("#pg-root").innerHTML = `<div class="pg-wrap">
+    <article class="pg-body reveal">
+      ${p.status === "Draf" ? `<div class="pg-draft">${ic("info")}<span><b>Mode Pratinjau Draf:</b> Halaman ini belum tampil di menu publik sampai statusnya diubah ke <b>Terbit</b>.</span></div>` : ""}
+      ${p.gambar ? `<img class="pg-cover" src="${SRC(p.gambar)}" alt="${esc(p.judul)}">` : ""}
+      <div class="pg-meta">
+        <span class="tag">${esc(p.bagian || "Informasi")}</span>
+        ${p.diubah ? `<span>${ic("calendar")}Diperbarui ${fmtDate(p.diubah)}</span>` : ""}
+        <span>${ic("building")}Program Studi Teknik Sipil</span>
+      </div>
+      <div class="pg-prose">${renderRichText(p.isi)}</div>
+    </article>
+    <aside class="pg-side reveal">
+      ${related.length > 1 ? `<div class="pg-box"><h3>Halaman di ${esc(p.bagian)}</h3><div class="pg-links">${related.map(x => `<a class="${x.id === p.id ? "on" : ""}" href="halaman.html?id=${x.id}"><span>${esc(x.judul)}</span>${ic("arrow")}</a>`).join("")}</div></div>` : ""}
+      <div class="pg-box">
+        <h3>Tautan Cepat</h3>
+        <div class="pg-links">${sideLinks.map(([h, t]) => `<a href="${h}"><span>${t}</span>${ic("arrow")}</a>`).join("")}</div>
+      </div>
+      <div class="pg-box" style="background:var(--navy-900);color:#fff;border-color:var(--navy-800)">
+        <h3 style="color:var(--yellow)">Butuh informasi lanjut?</h3>
+        <p style="font-size:.88rem;color:#cbd3e6;margin-bottom:16px">Hubungi admin Program Studi Teknik Sipil UNMEKA untuk pertanyaan akademik maupun pendaftaran.</p>
+        <a class="btn btn-primary btn-sm" href="kontak.html">Kirim Pesan</a>
+      </div>
+    </aside>
+  </div>`;
+};
+</script>
+</body>
+</html>
+

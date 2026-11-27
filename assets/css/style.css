@@ -981,9 +981,12 @@ td .bt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:
 .job-card{display:flex;flex-direction:column;gap:8px;padding:24px;overflow:hidden}
 .jc-poster{margin:-24px -24px 14px;aspect-ratio:4/3;background:var(--navy-50);overflow:hidden}
 .jc-poster img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
-.job-poster{display:block;width:100%;max-width:420px;padding:0;background:none;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.job-poster{position:relative;display:block;width:100%;padding:0;background:var(--navy-50);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s}
+.job-poster:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
 .job-poster img{display:block;width:100%;height:auto}
-.job-poster-note{display:block;font-size:.82rem;color:var(--muted);margin:8px 0 28px}
+.job-zoom{position:absolute;right:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(7,19,49,.82);color:#fff;font-size:.78rem;font-weight:600;backdrop-filter:blur(6px)}
+.job-zoom .icon{width:14px;height:14px}
+.job-poster-note{display:block;text-align:center;font-size:.82rem;color:var(--muted);margin:10px 0 0}
 .job-card .jc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .job-card .jc-top .ci{margin:0 auto 0 0;width:42px;height:42px}
 .job-card h3{font-size:1.08rem;line-height:1.35;color:var(--ink)}
@@ -996,11 +999,30 @@ td .bt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:
 .jc-sample{font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:2px 8px}
 .job-note{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;color:var(--muted);background:var(--navy-50);border-radius:10px;padding:12px 16px;margin-bottom:24px}
 .job-note .icon{flex-shrink:0;color:var(--navy-700);margin-top:2px}
-.job-detail{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;align-items:start}
-.job-detail ul{margin:10px 0 0 0;padding-left:20px}.job-detail li{margin-bottom:6px}
-.job-side{border:1px solid var(--line);border-radius:var(--radius-lg);padding:24px;position:sticky;top:96px}
-.job-side dl{display:grid;gap:12px;margin:0 0 20px}.job-side dt{font-size:.78rem;color:var(--muted)}.job-side dd{margin:2px 0 0;font-weight:600}
-@media(max-width:900px){.job-detail{grid-template-columns:1fr}.job-side{position:static}}
+.job-detail{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:32px;align-items:start}
+.job-detail.has-poster{grid-template-columns:minmax(300px,410px) minmax(0,1fr);gap:36px}
+.job-media{position:sticky;top:96px}
+.job-col{display:grid;gap:22px;min-width:0}
+.job-body{background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);padding:28px 30px;box-shadow:var(--shadow)}
+.job-sec+.job-sec{margin-top:26px;padding-top:24px;border-top:1px solid var(--line)}
+.job-body h2.h2{font-size:1.22rem;margin-bottom:10px}
+.job-body p{color:var(--text);line-height:1.78;white-space:pre-line}
+.job-req{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.job-req li{display:flex;align-items:flex-start;gap:10px;color:var(--text);line-height:1.6}
+.job-req .icon{width:17px;height:17px;color:var(--navy-700);flex-shrink:0;margin-top:4px}
+.job-side{background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);padding:24px;box-shadow:var(--shadow);position:sticky;top:96px}
+.job-side.job-topcard{position:static}
+.job-side dl{display:grid;gap:14px;margin:0 0 20px}
+.job-side.job-topcard dl{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin:0 0 20px}
+.job-side dt{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin-bottom:4px}
+.job-side dt .icon{width:14px;height:14px;color:var(--navy-700)}
+.job-side dd{margin:0;font-weight:600;color:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.job-dl-tag{font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--navy-50);color:var(--navy-800)}
+.job-dl-tag.urgent{background:var(--yellow-100);color:#8a6200}
+.job-dl-tag.closed{background:#fdeaea;color:#c53030}
+.job-cta{padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:900px){.job-detail,.job-detail.has-poster{grid-template-columns:1fr}.job-side,.job-media{position:static}.job-media{max-width:420px;margin-inline:auto}}
+@media(max-width:560px){.job-side.job-topcard dl{grid-template-columns:1fr}.job-body{padding:22px 20px}}
 
 /* Kartu mini game */
 .mg-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:28px}
