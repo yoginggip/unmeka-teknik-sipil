@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261117h4">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261130h8">
 <style>
 .login{min-height:100vh;display:grid;grid-template-columns:1.12fr 1fr;background:#f4f7fb;overflow:hidden}
 
@@ -210,7 +210,7 @@
 </div>
 
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261130h7"></script>
+<script src="../assets/js/app.js?v=20261130h8"></script>
 <script>
 window.pageInit = function () {
   const AKUN = [
@@ -379,11 +379,17 @@ window.pageInit = function () {
     e.preventDefault();
     const em = $("#em").value.trim().toLowerCase(), pw = $("#pw").value;
     const a = AKUN.find(x => x.email === em && x.sandi === pw);
+    const savedAkun = (store.get("admin_akun", null) || []).find(x => String(x.email || "").toLowerCase() === em);
+    if (a && savedAkun?.status === "Nonaktif") {
+      $("#err").innerHTML = `<div class="alert err">Akun ini sedang dinonaktifkan oleh Super Admin.</div>`;
+      const card = $("#lf-card"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+      return;
+    }
     if (a) {
       const btn = $("#sub");
       btn.disabled = true; btn.classList.add("ok");
       btn.innerHTML = `${ic("check")} Berhasil masuk…`;
-      try { sessionStorage.setItem("unmeka_sesi", JSON.stringify({ nama: a.nama, peran: a.peran })); } catch {}
+      try { sessionStorage.setItem("unmeka_sesi", JSON.stringify({ nama: savedAkun?.nama || a.nama, peran: savedAkun?.peran || a.peran, email: a.email })); } catch {}
       setTimeout(() => location.href = "dashboard.html", 360);
     } else {
       $("#err").innerHTML = `<div class="alert err">Email atau kata sandi tidak sesuai.</div>`;

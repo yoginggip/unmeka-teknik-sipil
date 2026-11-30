@@ -24,14 +24,14 @@ const IMG = f => BASE + "assets/img/" + f;
 /* data yang bisa diubah lewat panel admin (disimpan di browser pada prototipe ini) */
 const DATA_V = 6;
 if (store.get("data_v", 0) < DATA_V) { ["admin_berita", "admin_dosen", "admin_pesan"].forEach(k => { try { localStorage.removeItem(k); } catch {} }); store.set("data_v", DATA_V); }
-const getBerita = () => (store.get("admin_berita", null) || D.berita).slice().sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-const getDosen = () => store.get("admin_dosen", null) || D.dosen;
-/* lowongan yang masih berlaku (batas lamaran belum lewat), terbaru di atas */
+const getBerita = (all = false) => (store.get("admin_berita", null) || D.berita).filter(b => all || b.status !== "Nonaktif").sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+const getDosen = (all = false) => (store.get("admin_dosen", null) || D.dosen).filter(d => all || d.status !== "Nonaktif");
+/* lowongan yang masih berlaku (batas lamaran belum lewat & aktif), terbaru di atas */
 const today = () => new Date().toISOString().slice(0, 10);
-const getPengumuman = () => (store.get("admin_pengumuman", null) || D.pengumuman).slice().sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-const getLowongan = (all = false) => (store.get("admin_lowongan", null) || D.lowongan).filter(l => all || !l.batas || l.batas >= today()).sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
+const getPengumuman = (all = false) => (store.get("admin_pengumuman", null) || D.pengumuman).filter(p => all || p.status !== "Nonaktif").sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+const getLowongan = (all = false) => (store.get("admin_lowongan", null) || D.lowongan).filter(l => all || (l.status !== "Nonaktif" && (!l.batas || l.batas >= today()))).sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
 /* album galeri, terbaru di atas; album tanpa tanggal di akhir */
-const getAlbum = () => (store.get("admin_galeri", null) || D.album).filter(a => a.foto?.length).sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
+const getAlbum = (all = false) => (store.get("admin_galeri", null) || D.album).filter(a => a.foto?.length && (all || a.status !== "Nonaktif")).sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || ""));
 /* halaman CMS yang dikelola di menu Kelola Halaman panel admin */
 const HALAMAN_BAWAAN = { 1: "profil.html", 2: "profil.html#visi-misi", 3: "akademik.html", 4: "fasilitas.html" };
 const halamanSeed = () => [
@@ -145,6 +145,7 @@ const P = {
   chat: '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.1A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/>',
   hardhat: '<path d="M2 18h20v2H2zM4 18v-3a8 8 0 0 1 16 0v3"/><path d="M10 7V4h4v3"/>',
   eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M17.9 17.9A10.9 10.9 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', chevron: '<path d="m6 9 6 6 6-6"/>', up: '<path d="m18 15-6-6-6 6"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
   phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
@@ -184,7 +185,7 @@ const P = {
 const ic = (n, cls = "") => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ""}</svg>`;
 /* foto dosen bila sudah diunggah admin, selain itu inisial nama */
 const avatar = (nama, size = 84) => {
-  const foto = getDosen().find(d => d.nama === nama)?.foto;
+  const foto = getDosen(true).find(d => d.nama === nama)?.foto;
   return foto ? `<img class="avatar" src="${SRC(foto)}" alt="" style="width:${size}px;height:${size}px;object-fit:cover">`
     : `<span class="avatar" style="width:${size}px;height:${size}px;font-size:${size / 3.2}px">${esc(initials(nama))}</span>`;
 };

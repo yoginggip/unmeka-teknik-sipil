@@ -8,29 +8,29 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261117h4">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261130h8">
 </head>
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261130h7"></script>
-<script src="admin.js?v=20261117h3"></script>
+<script src="../assets/js/app.js?v=20261130h8"></script>
+<script src="admin.js?v=20261130h8"></script>
 <script>
 window.pageInit = function () {
   if (!shell("Kelola Akun Admin", "")) return;
   crud({
-    key: "admin_akun", noun: "Akun",
-    rowClass: r => r.status === "Nonaktif" ? "muted" : "",
+    key: "admin_akun", noun: "Akun", toggleStatus: true,
+    canToggle: r => (sesi()?.email === r.email || sesi()?.nama === r.nama) ? "Tidak dapat menonaktifkan akun yang sedang digunakan." : true,
     cols: [
       { label: "Nama", render: r => `<div style="display:flex;gap:10px;align-items:center">${avatar(r.nama, 34)}<div><b style="color:var(--ink)">${esc(r.nama)}</b><div class="meta">${esc(r.email)}</div></div></div>` },
       { label: "Peran", render: r => `<span class="tag">${esc(r.peran)}</span>` },
-      { label: "Status", render: r => `<span class="tag${r.status === "Aktif" ? " tag-ok" : ""}">${esc(r.status)}</span>` },
+      { label: "Status", render: statusTag },
     ],
     fields: [
       { k: "nama", label: "Nama lengkap", req: true, full: true },
       { k: "email", label: "Email", type: "email", req: true },
       { k: "peran", label: "Peran", type: "select", options: ["Admin", "Super Admin"] },
-      { k: "status", label: "Status", type: "select", options: ["Aktif", "Nonaktif"] },
+      { k: "status", label: "Status", type: "select", options: ["Aktif", "Nonaktif"], def: "Aktif" },
       { k: "sandi", label: "Kata sandi awal / atur ulang", type: "password", help: "Kosongkan bila tidak diubah. Pada sistem produksi kata sandi disimpan terenkripsi (bcrypt)." },
     ],
   });

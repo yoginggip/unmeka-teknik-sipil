@@ -78,8 +78,12 @@ function shell(title, body) {
 }
 
 /* ---------- CRUD generik ---------- */
+const statusTag = r => r.status === "Nonaktif"
+  ? '<span class="tag tag-off">Nonaktif</span>'
+  : '<span class="tag tag-ok">Aktif</span>';
 function crud(cfg) {
   const { key, cols, fields } = cfg;
+  const isOff = r => r.status === "Nonaktif";
   /* isian yang nilainya dikelola di memori formulir: gambar, banyak foto, dan berkas dokumen */
   const imgFields = fields.filter(f => ["image", "images", "file"].includes(f.type));
   $("#body").innerHTML = `${cfg.intro || ""}<div class="toolbar">
@@ -92,8 +96,12 @@ function crud(cfg) {
     /* isi gambar tidak ikut dicari */
     const allRows = db.all(key);
     const rows = allRows.filter(r => (!cfg.filterFn || cfg.filterFn(r)) && JSON.stringify(r, (k, v) => imgFields.some(f => f.k === k) ? undefined : v).toLowerCase().includes(q));
-    $("#tb").innerHTML = rows.length ? rows.map(r => `<tr class="${cfg.rowClass ? cfg.rowClass(r) : ""}">${cols.map(c => `<td>${c.render ? c.render(r) : esc(r[c.k])}</td>`).join("")}
-      <td class="act">${cfg.extraAct ? cfg.extraAct(r) : ""}<button class="ibtn" data-a="edit" data-id="${r.id}">${ic(cfg.noAdd ? "file" : "edit")}${cfg.noAdd ? "Buka" : "Ubah"}</button>${cfg.canDelete && !cfg.canDelete(r) ? "" : `<button class="ibtn del" data-a="del" data-id="${r.id}">${ic("trash")}Hapus</button>`}</td></tr>`).join("")
+    $("#tb").innerHTML = rows.length ? rows.map(r => {
+      const rc = [cfg.rowClass ? cfg.rowClass(r) : "", cfg.toggleStatus && isOff(r) ? "muted" : ""].filter(Boolean).join(" ");
+      const tog = cfg.toggleStatus ? `<button class="ibtn ${isOff(r) ? "on" : "off"}" data-a="toggle" data-id="${r.id}">${ic(isOff(r) ? "eye" : "eyeOff")}${isOff(r) ? "Aktifkan" : "Nonaktifkan"}</button>` : "";
+      return `<tr class="${rc}">${cols.map(c => `<td>${c.render ? c.render(r) : esc(r[c.k])}</td>`).join("")}
+      <td class="act">${cfg.extraAct ? cfg.extraAct(r) : ""}${tog}<button class="ibtn" data-a="edit" data-id="${r.id}">${ic(cfg.noAdd ? "file" : "edit")}${cfg.noAdd ? "Buka" : "Ubah"}</button>${cfg.canDelete && !cfg.canDelete(r) ? "" : `<button class="ibtn del" data-a="del" data-id="${r.id}">${ic("trash")}Hapus</button>`}</td></tr>`;
+    }).join("")
       : `<tr><td colspan="${cols.length + 1}" class="empty">${cfg.emptyText || "Belum ada data."}</td></tr>`;
     if (cfg.afterDraw) cfg.afterDraw(allRows, rows);
   };
@@ -108,7 +116,7 @@ function crud(cfg) {
           : f.type === "image" ? `<div class="up"><img class="up-prev" id="p_${f.k}" alt="Pratinjau" hidden><div class="up-act"><label class="btn btn-outline" for="f_${f.k}">Pilih gambar</label><button type="button" class="btn btn-outline" id="r_${f.k}" hidden>Hapus gambar</button></div><input class="sr-only" id="f_${f.k}" type="file" accept="image/jpeg,image/png,image/webp"></div>`
           : f.type === "check" ? `<label class="chk"><input type="checkbox" id="f_${f.k}"${v[f.k] === true || v[f.k] === "Ya" ? " checked" : ""}><span>${f.text || f.label}</span></label>`
           : f.type === "textarea" ? `<textarea class="input" id="f_${f.k}" rows="${f.rows || 4}"${f.ro ? " readonly" : ""}>${val}</textarea>`
-          : f.type === "select" ? `<select class="input" id="f_${f.k}">${f.options.map(o => `<option${String(v[f.k]) === String(o) ? " selected" : ""}>${o}</option>`).join("")}</select>`
+          : f.type === "select" ? `<select class="input" id="f_${f.k}">${f.options.map(o => `<option${String(v[f.k] ?? f.def ?? "") === String(o) ? " selected" : ""}>${o}</option>`).join("")}</select>`
           : `<input class="input" id="f_${f.k}" type="${f.type || "text"}" value="${val}"${f.ro ? " readonly" : ""}>`;
         return `<div class="field${f.full ? " full" : ""}"><label for="f_${f.k}">${f.label}${f.req ? ' <span style="color:#c53030">*</span>' : ""}</label>${ctl}${f.help ? `<small class="meta">${f.help}</small>` : ""}</div>`;
       }).join("")}</div>
@@ -190,7 +198,7 @@ function crud(cfg) {
       const all = db.all(key);
       const saved = cfg.onSave ? cfg.onSave(data, item) : data;
       if (item) Object.assign(all.find(r => r.id === item.id), saved);
-      else all.unshift({ id: Date.now(), ...(cfg.defaults || {}), ...saved });
+      else all.unshift({ id: Date.now(), ...(cfg.toggleStatus ? { status: "Aktif" } : {}), ...(cfg.defaults || {}), ...saved });
       if (!db.save(key, all)) return formErr("Penyimpanan browser penuh. Hapus beberapa gambar atau berkas, atau gunakan tautan, lalu coba lagi.");
       closeModal(); draw(); toast(item ? "Perubahan disimpan." : `${cfg.noun} ditambahkan.`);
       if (!cfg.noLog) logAct(item ? "Mengubah" : "Menambah", cfg.noun, saved[fields[0].k]);
@@ -200,7 +208,16 @@ function crud(cfg) {
   $("#add")?.addEventListener("click", () => form());
   $("#tb").addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return; const id = +b.dataset.id;
-    if (b.dataset.a === "edit") form(db.all(key).find(r => r.id === id));
+    if (b.dataset.a === "toggle") {
+      const all = db.all(key), item = all.find(r => r.id === id);
+      if (!item) return;
+      if (cfg.canToggle) { const deny = cfg.canToggle(item); if (deny && deny !== true) return toast(deny); }
+      const next = isOff(item) ? "Aktif" : "Nonaktif";
+      item.status = next;
+      db.save(key, all); draw();
+      toast(next === "Nonaktif" ? `${cfg.noun} dinonaktifkan.` : `${cfg.noun} diaktifkan kembali.`);
+      if (!cfg.noLog) logAct(next === "Nonaktif" ? "Menonaktifkan" : "Mengaktifkan", cfg.noun, item[fields[0].k]);
+    } else if (b.dataset.a === "edit") form(db.all(key).find(r => r.id === id));
     else if (confirm(`Hapus ${cfg.noun.toLowerCase()} ini? Tindakan ini tidak dapat dibatalkan.`)) { const gone = db.all(key).find(r => r.id === id); db.save(key, db.all(key).filter(r => r.id !== id)); draw(); toast(`${cfg.noun} dihapus.`); if (!cfg.noLog && gone) logAct("Menghapus", cfg.noun, gone[fields[0].k]); }
   });
   draw();
