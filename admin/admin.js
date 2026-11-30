@@ -98,9 +98,9 @@ function crud(cfg) {
     const rows = allRows.filter(r => (!cfg.filterFn || cfg.filterFn(r)) && JSON.stringify(r, (k, v) => imgFields.some(f => f.k === k) ? undefined : v).toLowerCase().includes(q));
     $("#tb").innerHTML = rows.length ? rows.map(r => {
       const rc = [cfg.rowClass ? cfg.rowClass(r) : "", cfg.toggleStatus && isOff(r) ? "muted" : ""].filter(Boolean).join(" ");
-      const tog = cfg.toggleStatus ? `<button class="ibtn ${isOff(r) ? "on" : "off"}" data-a="toggle" data-id="${r.id}">${ic(isOff(r) ? "eye" : "eyeOff")}${isOff(r) ? "Aktifkan" : "Nonaktifkan"}</button>` : "";
+      const tog = cfg.toggleStatus ? `<button class="ibtn tog ${isOff(r) ? "on" : "off"}" data-a="toggle" data-id="${r.id}" title="${isOff(r) ? "Aktifkan kembali" : "Nonaktifkan (sembunyikan dari situs)"}">${ic(isOff(r) ? "eye" : "eyeOff")}<span>${isOff(r) ? "Aktifkan" : "Nonaktif"}</span></button>` : "";
       return `<tr class="${rc}">${cols.map(c => `<td>${c.render ? c.render(r) : esc(r[c.k])}</td>`).join("")}
-      <td class="act">${cfg.extraAct ? cfg.extraAct(r) : ""}${tog}<button class="ibtn" data-a="edit" data-id="${r.id}">${ic(cfg.noAdd ? "file" : "edit")}${cfg.noAdd ? "Buka" : "Ubah"}</button>${cfg.canDelete && !cfg.canDelete(r) ? "" : `<button class="ibtn del" data-a="del" data-id="${r.id}">${ic("trash")}Hapus</button>`}</td></tr>`;
+      <td class="act">${cfg.extraAct ? cfg.extraAct(r) : ""}${tog}<button class="ibtn" data-a="edit" data-id="${r.id}" title="${cfg.noAdd ? "Buka" : "Ubah"}">${ic(cfg.noAdd ? "file" : "edit")}<span>${cfg.noAdd ? "Buka" : "Ubah"}</span></button>${cfg.canDelete && !cfg.canDelete(r) ? "" : `<button class="ibtn del" data-a="del" data-id="${r.id}" title="Hapus">${ic("trash")}<span>Hapus</span></button>`}</td></tr>`;
     }).join("")
       : `<tr><td colspan="${cols.length + 1}" class="empty">${cfg.emptyText || "Belum ada data."}</td></tr>`;
     if (cfg.afterDraw) cfg.afterDraw(allRows, rows);

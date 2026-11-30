@@ -8,21 +8,20 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261130h8">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261130h9">
 </head>
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
 <script src="../assets/js/app.js?v=20261130h8"></script>
-<script src="admin.js?v=20261130h8"></script>
+<script src="admin.js?v=20261130h9"></script>
 <script>
 window.pageInit = function () {
   if (!shell("Galeri", "")) return;
   crud({
     key: "admin_galeri", noun: "Album", toggleStatus: true,
     cols: [
-      { label: "Sampul", render: r => r.foto?.length ? `<img class="thumb wide" src="${SRC(r.foto[0][0])}" alt="Sampul ${esc(r.judul)}">` : '<small class="meta">Kosong</small>' },
-      { label: "Album", render: r => `<b style="color:var(--ink)">${esc(r.judul)}</b>${r.ket ? `<br><small class="meta">${esc(r.ket.length > 80 ? r.ket.slice(0, 80) + "…" : r.ket)}</small>` : ""}` },
+      { label: "Album", render: r => `<div style="display:flex;gap:12px;align-items:center">${r.foto?.length ? `<img class="thumb wide" style="flex-shrink:0" src="${SRC(r.foto[0][0])}" alt="Sampul ${esc(r.judul)}">` : '<span class="thumb wide" style="flex-shrink:0;display:grid;place-items:center;background:var(--bg-soft);font-size:.7rem;color:var(--muted)">—</span>'}<div style="min-width:0"><b style="color:var(--ink)">${esc(r.judul)}</b>${r.ket ? `<br><small class="meta">${esc(r.ket.length > 72 ? r.ket.slice(0, 72) + "…" : r.ket)}</small>` : ""}</div></div>` },
       { label: "Kategori", render: r => `<span class="tag">${esc(r.kategori)}</span>` },
       { label: "Foto", render: r => `<span style="white-space:nowrap">${(r.foto || []).length} foto</span>` },
       { label: "Tanggal", render: r => `<span style="white-space:nowrap">${r.tanggal ? fmtDate(r.tanggal) : "-"}</span>` },
