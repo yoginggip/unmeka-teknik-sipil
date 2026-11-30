@@ -8,44 +8,387 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="admin.css?v=20261117h4">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261117h4">
+<style>
+.login{min-height:100vh;display:grid;grid-template-columns:1.12fr 1fr;background:#f4f7fb;overflow:hidden}
+
+/* ===== LEFT PANEL: ELEGANT FUTURISTIC INTERACTIVE SIDEBAR ===== */
+.login-art{position:relative;overflow:hidden;background:#060f28;color:#fff;padding:42px 48px 36px;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate}
+.la-photo{position:absolute;inset:-4%;background:url(../assets/img/slider-2.jpg) center/cover;opacity:.14;filter:saturate(.6) contrast(1.05);animation:laZoom 26s ease-in-out infinite alternate;z-index:-4}
+@keyframes laZoom{from{transform:scale(1)}to{transform:scale(1.07) translate3d(-1.2%,-1%,0)}}
+.login-art::before{content:"";position:absolute;inset:0;z-index:-3;
+  background:
+    radial-gradient(circle 380px at var(--mx,38%) var(--my,42%),rgba(245,194,25,.15),transparent 60%),
+    linear-gradient(152deg,rgba(6,15,40,.90) 0%,rgba(10,25,64,.91) 52%,rgba(16,39,94,.96) 100%)}
+.la-grid{position:absolute;inset:0;z-index:-2;opacity:.28;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(165,192,242,.08) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(165,192,242,.08) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 88% 82% at 50% 48%,#000 50%,transparent 100%)}
+.la-orb{position:absolute;border-radius:50%;filter:blur(76px);pointer-events:none;z-index:-2;opacity:.38}
+.la-orb.o1{width:300px;height:300px;background:#2555b8;top:-90px;right:-70px;animation:orbA 12s ease-in-out infinite alternate}
+.la-orb.o2{width:240px;height:240px;background:rgba(245,194,25,.34);bottom:-70px;left:-50px;animation:orbB 15s ease-in-out infinite alternate}
+@keyframes orbA{from{transform:translate(0,0)}to{transform:translate(-32px,36px)}}
+@keyframes orbB{from{transform:translate(0,0)}to{transform:translate(38px,-28px)}}
+#truss-cv{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+
+/* Top bar */
+.la-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.la-top img{height:44px;width:auto}
+.la-live{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);font-size:.74rem;font-weight:600;letter-spacing:.03em;color:#d8e2f6;backdrop-filter:blur(10px)}
+.la-dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:laPulse 2.2s infinite}
+@keyframes laPulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.7)}70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+
+/* Center editorial hero with soft legibility shield behind text */
+.la-mid{position:relative;max-width:490px;margin:auto 0;padding:28px 0;transform:translate3d(calc(var(--px,0)*-7px),calc(var(--py,0)*-5px),0);transition:transform .25s ease-out}
+.la-mid::before{content:"";position:absolute;inset:-24px -28px;z-index:-1;border-radius:24px;pointer-events:none;
+  background:radial-gradient(ellipse 90% 85% at 40% 50%,rgba(6,15,40,.62) 0%,rgba(6,15,40,.28) 58%,transparent 100%)}
+.la-eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:.72rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:rgba(245,194,25,.92);margin-bottom:14px}
+.la-eyebrow::before{content:"";width:24px;height:1.5px;background:linear-gradient(90deg,var(--yellow),rgba(245,194,25,.2))}
+
+.login-art h2{color:#fff;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-size:clamp(2.35rem,3.3vw,3rem);font-weight:600;line-height:1.08;letter-spacing:-.01em;max-width:none;margin:0}
+/* Dual-tone Blue-to-Gold gradient + efek kelap-kelip halus */
+.gold-shine{position:relative;display:inline-block;font-style:italic;font-weight:600;
+  background:linear-gradient(95deg,#5ea0ff 0%,#93c5fd 24%,#ffe999 50%,#f5c219 72%,#5ea0ff 100%);
+  background-size:240% auto;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:bgGoldFlow 5.5s ease-in-out infinite, bgGoldTwinkle 2.4s ease-in-out infinite;
+  padding-bottom:5px}
+.gold-shine::after{content:"";position:absolute;left:0;right:6%;bottom:0;height:2.5px;border-radius:3px;
+  background:linear-gradient(90deg,#60a5fa 0%,#f5c219 62%,rgba(245,194,25,.08) 100%);
+  animation:lineTwinkle 2.4s ease-in-out infinite}
+/* 2 bintang kilau halus ditempatkan DI LUAR huruf agar tidak menimpa teks */
+.twk{position:absolute;pointer-events:none;color:#ffe999;-webkit-text-fill-color:#ffe999;font-style:normal;line-height:1;
+  text-shadow:0 0 10px rgba(245,194,25,.95),0 0 18px rgba(96,165,250,.55);
+  animation:starBlink 2.4s ease-in-out infinite}
+.twk.t1{top:-6px;right:-18px;font-size:.82rem;animation-delay:0s}
+.twk.t2{bottom:-5px;left:-15px;font-size:.64rem;color:#93c5fd;-webkit-text-fill-color:#93c5fd;animation-delay:1.2s}
+@keyframes bgGoldFlow{0%,100%{background-position:0% center}50%{background-position:100% center}}
+@keyframes bgGoldTwinkle{
+  0%,100%{filter:drop-shadow(0 0 8px rgba(96,165,250,.30)) drop-shadow(0 0 14px rgba(245,194,25,.28));opacity:.92}
+  50%{filter:drop-shadow(0 0 14px rgba(147,197,253,.55)) drop-shadow(0 0 26px rgba(245,194,25,.72));opacity:1}
+}
+@keyframes lineTwinkle{
+  0%,100%{box-shadow:0 0 8px rgba(245,194,25,.35);opacity:.78}
+  50%{box-shadow:0 0 18px rgba(245,194,25,.85),0 0 10px rgba(96,165,250,.55);opacity:1}
+}
+@keyframes starBlink{
+  0%,100%{opacity:.18;transform:scale(.68) rotate(0deg)}
+  50%{opacity:1;transform:scale(1.16) rotate(22deg)}
+}
+
+.la-lead{color:#ced8ed;font-size:.96rem;line-height:1.72;margin:20px 0 0;max-width:440px}
+
+/* Clean minimal bottom footer with clear contrast */
+.la-foot-wrap{padding-top:18px;border-top:1px solid rgba(255,255,255,.12)}
+.la-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.8rem;color:#b6c5e3}
+.la-foot span:last-child{color:#93a6cc;font-size:.76rem}
+
+/* ===== RIGHT LOGIN FORM: BALANCED ELEVATED CARD ON SOFT CANVAS ===== */
+.login-form{position:relative;display:grid;place-items:center;padding:36px 28px;
+  background:radial-gradient(circle at 82% 16%,rgba(245,194,25,.09),transparent 36%),
+    radial-gradient(circle at 18% 86%,rgba(24,54,121,.07),transparent 40%),#f4f7fb}
+.lf-card{position:relative;overflow:hidden;width:min(448px,100%);background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:34px 34px 28px;
+  box-shadow:0 20px 50px -24px rgba(11,28,71,.18),0 2px 6px rgba(11,28,71,.04);
+  animation:formIn .48s cubic-bezier(.2,.8,.2,1)}
+.lf-card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;
+  background:linear-gradient(90deg,var(--navy-900) 0%,#2952a3 55%,var(--yellow) 100%)}
+@keyframes formIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.lf-head{margin-bottom:22px}
+.lf-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--navy-700);margin-bottom:8px}
+.lf-eyebrow::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--yellow)}
+.lf-head h1{font-size:1.7rem;color:var(--ink);margin:0 0 5px}
+.lf-head p{margin:0;font-size:.89rem;color:var(--muted)}
+
+.role-box{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:20px}
+.role-lbl{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;font-weight:700;color:var(--navy-800);margin-bottom:8px}
+.role-lbl small{font-weight:500;color:var(--muted)}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.role-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:9px;background:#fff;border:1.5px solid var(--line);text-align:left;cursor:pointer;transition:all .16s}
+.role-btn:hover{border-color:var(--navy-700);background:var(--navy-50);transform:translateY(-1px)}
+.role-btn.picked{border-color:var(--navy-800);background:var(--navy-50);box-shadow:0 0 0 3px rgba(24,54,121,.1)}
+.role-btn b{font-size:.82rem;color:var(--ink);display:flex;align-items:center;gap:5px}
+.role-btn b .icon{width:13px;height:13px;color:var(--navy-700)}
+.role-btn span{font-size:.71rem;color:var(--muted);font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+
+.in-wrap{position:relative;display:flex;align-items:center}
+.in-wrap .in-ic{position:absolute;left:13px;width:16px;height:16px;color:#8290a8;pointer-events:none;transition:color .15s}
+.in-wrap .input{padding-left:40px;padding-right:42px;height:46px}
+.in-wrap:focus-within .in-ic{color:var(--navy-800)}
+.pw-eye{position:absolute;right:8px;width:32px;height:32px;border-radius:7px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s}
+.pw-eye:hover{background:var(--bg-soft);color:var(--navy-800)}
+.pw-eye .icon{width:16px;height:16px}
+
+.login-btn{width:100%;height:46px;justify-content:center;margin-top:6px;font-size:.94rem}
+.login-btn.ok{background:#157340;border-color:#157340}
+.shake{animation:lfShake .36s ease}
+@keyframes lfShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+@media(max-width:880px){.login{grid-template-columns:1fr}.login-art{display:none}.lf-card{padding:28px 22px}}
+@media(prefers-reduced-motion:reduce){.la-photo,.la-orb,.la-dot,.gold-shine,.gold-shine::after,.twk,.lf-card{animation:none!important}}
+</style>
 </head>
 <body>
 <div class="login">
-  <div class="login-art">
-    <img src="../assets/img/logo-white-330.png" alt="Universitas Nusa Megarkencana">
-    <div><h2>Panel Administrator Program Studi Teknik Sipil</h2><p>Kelola berita, pengumuman, lowongan, halaman program studi, dan akun admin.</p></div>
-    <small style="color:#9fabc7">Universitas Nusa Megarkencana</small>
-  </div>
-  <div class="login-form">
-    <form id="f" novalidate>
-      <h1 style="font-size:1.6rem">Masuk</h1>
-      <p class="meta" style="margin:6px 0 24px">Gunakan akun administrator program studi.</p>
-      <div class="hint"><b>Akun demo prototipe</b><br>Super Admin: <code>kaprodi.ts@unmeka.ac.id</code>, kata sandi <code>super123</code><br>Admin: <code>admin@unmeka.ac.id</code>, kata sandi <code>admin123</code></div>
-      <div id="err" role="alert"></div>
-      <div class="field"><label for="em">Email</label><input class="input" id="em" type="email" autocomplete="username"></div>
-      <div class="field"><label for="pw">Kata sandi</label><input class="input" id="pw" type="password" autocomplete="current-password"></div>
-      <button class="btn btn-navy" style="width:100%;justify-content:center;margin-top:6px" type="submit">Masuk</button>
-      <p style="text-align:center;margin-top:20px;font-size:.88rem"><a class="link" href="../index.html">Kembali ke situs</a></p>
-    </form>
-  </div>
+  <aside class="login-art" id="la">
+    <div class="la-photo" aria-hidden="true"></div>
+    <div class="la-grid" aria-hidden="true"></div>
+    <div class="la-orb o1" aria-hidden="true"></div>
+    <div class="la-orb o2" aria-hidden="true"></div>
+    <canvas id="truss-cv" aria-hidden="true"></canvas>
+
+    <div class="la-top">
+      <img src="../assets/img/logo-white-330.png" alt="Universitas Nusa Megarkencana">
+      <span class="la-live"><i class="la-dot"></i>Portal Admin · S1 Teknik Sipil</span>
+    </div>
+
+    <div class="la-mid" id="la-mid">
+      <span class="la-eyebrow">Portal Pengelola Konten</span>
+      <h2>Panel Administrator<br><em class="gold-shine">Teknik Sipil UNMEKA.<i class="twk t1" aria-hidden="true">✦</i><i class="twk t2" aria-hidden="true">✦</i></em></h2>
+      <p class="la-lead">Satu kendali terintegrasi untuk konten akademik, dokumen RPS, struktur organisasi, dan informasi program studi.</p>
+    </div>
+
+    <div class="la-foot-wrap">
+      <div class="la-foot">
+        <span>Fakultas Teknik dan Informatika · Yogyakarta</span>
+        <span>&copy; <span id="yr">2026</span> Teknik Sipil</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="login-form">
+    <div class="lf-card" id="lf-card">
+      <form id="f" novalidate>
+        <div class="lf-head">
+          <span class="lf-eyebrow">Akses Administrator</span>
+          <h1>Masuk</h1>
+          <p>Gunakan akun pengelola Program Studi Teknik Sipil.</p>
+        </div>
+
+        <div class="role-box">
+          <div class="role-lbl"><span>Akun demo prototipe</span><small>Klik untuk isi otomatis</small></div>
+          <div class="role-grid">
+            <button type="button" class="role-btn" data-fill="super">
+              <b id="rb-sa">Super Admin</b>
+              <span>kaprodi.ts@unmeka.ac.id</span>
+              <span>sandi: super123</span>
+            </button>
+            <button type="button" class="role-btn" data-fill="admin">
+              <b id="rb-ad">Admin Prodi</b>
+              <span>admin@unmeka.ac.id</span>
+              <span>sandi: admin123</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="err" role="alert"></div>
+
+        <div class="field">
+          <label for="em">Email</label>
+          <div class="in-wrap">
+            <span class="in-ic" id="ic-em"></span>
+            <input class="input" id="em" type="email" placeholder="nama@unmeka.ac.id" autocomplete="username">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pw">Kata sandi</label>
+          <div class="in-wrap">
+            <span class="in-ic" id="ic-pw"></span>
+            <input class="input" id="pw" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password">
+            <button type="button" class="pw-eye" id="pw-tog" aria-label="Tampilkan kata sandi"></button>
+          </div>
+        </div>
+
+        <button class="btn btn-navy login-btn" id="sub" type="submit">Masuk ke Dasbor</button>
+        <p style="text-align:center;margin-top:18px;font-size:.86rem"><a class="link" href="../index.html">&larr; Kembali ke situs publik</a></p>
+      </form>
+    </div>
+  </main>
 </div>
+
 <script src="../assets/js/data.js?v=20261116zz9"></script>
 <script src="../assets/js/app.js?v=20261117h6"></script>
 <script>
 window.pageInit = function () {
   const AKUN = [
-    { email: "kaprodi.ts@unmeka.ac.id", sandi: "super123", nama: "Aep Saepuloh, ST., MT.", peran: "Super Admin" },
-    { email: "admin@unmeka.ac.id", sandi: "admin123", nama: "Admin Program Studi", peran: "Admin" },
+    { key: "super", email: "kaprodi.ts@unmeka.ac.id", sandi: "super123", nama: "Aep Saepuloh, ST., MT.", peran: "Super Admin" },
+    { key: "admin", email: "admin@unmeka.ac.id", sandi: "admin123", nama: "Admin Program Studi", peran: "Admin" },
   ];
   try { if (sessionStorage.getItem("unmeka_sesi")) location.replace("dashboard.html"); } catch {}
+  $("#yr").textContent = new Date().getFullYear();
+
+  /* Ikon form: email + gembok (lock) standar untuk kata sandi */
+  $("#ic-em").innerHTML = ic("mail");
+  $("#ic-pw").innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  $("#rb-sa").insertAdjacentHTML("afterbegin", ic("shield"));
+  $("#rb-ad").insertAdjacentHTML("afterbegin", ic("user"));
+  const eyeBtn = $("#pw-tog");
+  const paintEye = show => {
+    eyeBtn.innerHTML = show
+      ? '<svg class="icon" viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19M1 1l22 22"/></svg>'
+      : ic("eye");
+    eyeBtn.setAttribute("aria-label", show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+  };
+  paintEye(false);
+  eyeBtn.addEventListener("click", () => {
+    const show = $("#pw").type === "password";
+    $("#pw").type = show ? "text" : "password";
+    paintEye(show);
+  });
+
+  $$("[data-fill]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const a = AKUN.find(x => x.key === btn.dataset.fill);
+      if (!a) return;
+      $("#em").value = a.email;
+      $("#pw").value = a.sandi;
+      $("#err").innerHTML = "";
+      $$("[data-fill]").forEach(b => b.classList.toggle("picked", b === btn));
+      $("#sub").focus();
+    });
+  });
+
+  /* Interactive Futuristic Structural Network (teredam halus di zona teks agar 100% terbaca) */
+  const aside = $("#la"), cv = $("#truss-cv"), midEl = $("#la-mid");
+  if (aside && cv && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const ctx = cv.getContext("2d");
+    let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let textBox = { l: 0, t: 0, r: 0, b: 0 };
+    const mouse = { x: -999, y: -999, active: false };
+    const pulses = [], nodes = [];
+    const COUNT = 32;
+
+    const measureSafeZone = () => {
+      const ar = aside.getBoundingClientRect();
+      const mr = midEl.getBoundingClientRect();
+      textBox = { l: mr.left - ar.left - 18, t: mr.top - ar.top - 12, r: mr.right - ar.left + 18, b: mr.bottom - ar.top + 12 };
+    };
+    const inTextZone = (x, y) => x >= textBox.l && x <= textBox.r && y >= textBox.t && y <= textBox.b;
+
+    const resize = () => {
+      const r = aside.getBoundingClientRect();
+      W = r.width; H = r.height;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      measureSafeZone();
+      if (!nodes.length && W > 0) {
+        for (let i = 0; i < COUNT; i++) {
+          nodes.push({
+            x: Math.random() * W, y: Math.random() * H,
+            vx: (Math.random() - .5) * .36, vy: (Math.random() - .5) * .36,
+            r: 1.6 + Math.random() * 1.5, gold: i % 4 === 0,
+          });
+        }
+      }
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    aside.addEventListener("mousemove", e => {
+      const r = aside.getBoundingClientRect();
+      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.active = true;
+      aside.style.setProperty("--mx", `${(mouse.x / r.width * 100).toFixed(1)}%`);
+      aside.style.setProperty("--my", `${(mouse.y / r.height * 100).toFixed(1)}%`);
+      aside.style.setProperty("--px", ((mouse.x / r.width) - .5).toFixed(3));
+      aside.style.setProperty("--py", ((mouse.y / r.height) - .5).toFixed(3));
+    });
+    aside.addEventListener("mouseleave", () => {
+      mouse.active = false;
+      aside.style.setProperty("--px", "0");
+      aside.style.setProperty("--py", "0");
+    });
+    aside.addEventListener("click", e => {
+      if (e.target.closest("button")) return;
+      const r = aside.getBoundingClientRect();
+      pulses.push({ x: e.clientX - r.left, y: e.clientY - r.top, rad: 4, a: .6 });
+    });
+
+    const drawBridgeWatermark = () => {
+      ctx.save();
+      ctx.strokeStyle = "rgba(245,194,25,.085)";
+      ctx.lineWidth = 1;
+      const baseY = H * .87, tX = W * .80, topY = H * .17;
+      ctx.beginPath();
+      ctx.moveTo(tX - 10, baseY); ctx.lineTo(tX, topY); ctx.lineTo(tX + 10, baseY);
+      ctx.moveTo(0, baseY - 24); ctx.lineTo(W, baseY - 24);
+      for (let i = 1; i <= 7; i++) {
+        ctx.moveTo(tX, topY + i * 16); ctx.lineTo(tX - i * (W * .092), baseY - 24);
+        ctx.moveTo(tX, topY + i * 16); ctx.lineTo(tX + i * (W * .055), baseY - 24);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const tick = () => {
+      ctx.clearRect(0, 0, W, H);
+      drawBridgeWatermark();
+      for (const n of nodes) {
+        n.x += n.vx; n.y += n.vy;
+        if (n.x < 0 || n.x > W) n.vx *= -1;
+        if (n.y < 0 || n.y > H) n.vy *= -1;
+        if (mouse.active) {
+          const dx = mouse.x - n.x, dy = mouse.y - n.y, d = Math.hypot(dx, dy);
+          if (d < 165 && d > 22) { n.x += dx * .0022; n.y += dy * .0022; }
+        }
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i], aIn = inTextZone(a.x, a.y);
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 140) {
+            /* Redam garis yang melintasi zona teks agar keterbacaan tetap 100% bersih */
+            const dim = (aIn || inTextZone(b.x, b.y) || inTextZone((a.x + b.x) / 2, (a.y + b.y) / 2)) ? .22 : 1;
+            const alpha = (1 - d / 140) * .21 * dim;
+            ctx.strokeStyle = (a.gold || b.gold) ? `rgba(245,194,25,${alpha})` : `rgba(147,197,253,${alpha})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+        if (mouse.active) {
+          const dm = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+          if (dm < 175) {
+            const dim = (aIn || inTextZone(mouse.x, mouse.y)) ? .35 : 1;
+            ctx.strokeStyle = `rgba(245,194,25,${(1 - dm / 175) * .46 * dim})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+          }
+        }
+      }
+      for (const n of nodes) {
+        const dim = inTextZone(n.x, n.y) ? .28 : 1;
+        ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fillStyle = n.gold ? `rgba(245,194,25,${.85 * dim})` : `rgba(191,219,254,${.52 * dim})`;
+        ctx.fill();
+      }
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i]; p.rad += 3; p.a -= .017;
+        if (p.a <= 0) { pulses.splice(i, 1); continue; }
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(245,194,25,${p.a})`; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
   $("#f").addEventListener("submit", e => {
     e.preventDefault();
-    const a = AKUN.find(x => x.email === $("#em").value.trim().toLowerCase() && x.sandi === $("#pw").value);
+    const em = $("#em").value.trim().toLowerCase(), pw = $("#pw").value;
+    const a = AKUN.find(x => x.email === em && x.sandi === pw);
     if (a) {
+      const btn = $("#sub");
+      btn.disabled = true; btn.classList.add("ok");
+      btn.innerHTML = `${ic("check")} Berhasil masuk…`;
       try { sessionStorage.setItem("unmeka_sesi", JSON.stringify({ nama: a.nama, peran: a.peran })); } catch {}
-      location.href = "dashboard.html";
-    } else $("#err").innerHTML = `<div class="alert err">Email atau kata sandi tidak sesuai.</div>`;
+      setTimeout(() => location.href = "dashboard.html", 360);
+    } else {
+      $("#err").innerHTML = `<div class="alert err">Email atau kata sandi tidak sesuai.</div>`;
+      const card = $("#lf-card"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    }
   });
 };
 </script>
