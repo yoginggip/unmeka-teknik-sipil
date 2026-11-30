@@ -265,7 +265,7 @@ function mountLayout() {
     <div class="f-bottom"><span>&copy; ${new Date().getFullYear()} Program Studi Teknik Sipil, ${s.univ}. Seluruh hak cipta dilindungi.</span><a class="f-admin" href="${BASE}admin/index.html">${ic("user")}Masuk Admin</a><span class="f-mark">Universitas Nusa Megarkencana &middot; Yogyakarta</span></div>
   </div></footer>
   <button class="to-top" id="to-top" aria-label="Kembali ke atas">${ic("up")}</button>
-  ${location.pathname.includes("/admin/") ? "" : `<a class="ask-fab" href="${s.wa ? `https://wa.me/${s.wa}?text=${encodeURIComponent("Halo, saya ingin bertanya tentang pendaftaran Program Studi Teknik Sipil UNMEKA.")}` : BASE + "kontak.html"}"${s.wa ? ' target="_blank" rel="noopener"' : ""} aria-label="Tanya seputar pendaftaran">${ic("chat")}<span>Tanya PMB</span></a>`}
+  ${location.pathname.includes("/admin/") ? "" : `<a class="ask-fab" href="${s.wa ? `https://wa.me/${s.wa}?text=${encodeURIComponent("Halo, saya ingin bertanya tentang Program Studi Teknik Sipil UNMEKA.")}` : BASE + "kontak.html"}"${s.wa ? ' target="_blank" rel="noopener"' : ""} aria-label="Tanya seputar Teknik Sipil">${ic("chat")}<span>Tanya Teknik Sipil</span></a>`}
   <div class="modal sd" id="sd" role="dialog" aria-modal="true" aria-label="Pencarian"><div class="modal-box">
     <div class="sd-in">${ic("search")}<input id="sd-in" placeholder="Cari halaman, dosen, atau berita" autocomplete="off"><kbd>Esc</kbd></div>
     <div class="sd-list" id="sd-list"></div><div class="sd-foot"><kbd>↑</kbd> <kbd>↓</kbd> untuk memilih, <kbd>Enter</kbd> untuk membuka</div></div></div>`;
