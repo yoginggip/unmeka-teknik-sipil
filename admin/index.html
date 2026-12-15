@@ -210,7 +210,7 @@
 </div>
 
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261130h8"></script>
+<script src="../assets/js/app.js?v=20261215api1"></script>
 <script>
 window.pageInit = function () {
   const AKUN = [
@@ -375,26 +375,42 @@ window.pageInit = function () {
     requestAnimationFrame(tick);
   }
 
-  $("#f").addEventListener("submit", e => {
+  $("#f").addEventListener("submit", async e => {
     e.preventDefault();
     const em = $("#em").value.trim().toLowerCase(), pw = $("#pw").value;
-    const a = AKUN.find(x => x.email === em && x.sandi === pw);
-    const savedAkun = (store.get("admin_akun", null) || []).find(x => String(x.email || "").toLowerCase() === em);
-    if (a && savedAkun?.status === "Nonaktif") {
-      $("#err").innerHTML = `<div class="alert err">Akun ini sedang dinonaktifkan oleh Super Admin.</div>`;
+    const btn = $("#sub");
+    const fail = msg => {
+      $("#err").innerHTML = `<div class="alert err">${esc(msg)}</div>`;
       const card = $("#lf-card"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
-      return;
-    }
-    if (a) {
-      const btn = $("#sub");
+    };
+    const ok = (user, token) => {
       btn.disabled = true; btn.classList.add("ok");
       btn.innerHTML = `${ic("check")} Berhasil masuk…`;
-      try { sessionStorage.setItem("unmeka_sesi", JSON.stringify({ nama: savedAkun?.nama || a.nama, peran: savedAkun?.peran || a.peran, email: a.email })); } catch {}
-      setTimeout(() => location.href = "dashboard.html", 360);
-    } else {
-      $("#err").innerHTML = `<div class="alert err">Email atau kata sandi tidak sesuai.</div>`;
-      const card = $("#lf-card"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+      try {
+        sessionStorage.setItem("unmeka_sesi", JSON.stringify({ nama: user.nama, peran: user.peran, email: user.email }));
+        if (token) sessionStorage.setItem("unmeka_token", token);
+        else sessionStorage.removeItem("unmeka_token");
+      } catch {}
+      setTimeout(() => location.href = "dashboard.html", 320);
+    };
+
+    if (api.base) {
+      btn.disabled = true;
+      try {
+        const res = await api.req("/auth/login", { method: "POST", noAuth: true, body: JSON.stringify({ email: em, password: pw }) });
+        return ok(res.user, res.token);
+      } catch (err) {
+        btn.disabled = false;
+        if (err.status) return fail(err.message || "Email atau kata sandi tidak sesuai.");
+        /* server lokal tidak aktif -> lanjut fallback prototipe */
+      }
     }
+
+    const a = AKUN.find(x => x.email === em && x.sandi === pw);
+    const savedAkun = (store.get("admin_akun", null) || []).find(x => String(x.email || "").toLowerCase() === em);
+    if (a && savedAkun?.status === "Nonaktif") return fail("Akun ini sedang dinonaktifkan oleh Super Admin.");
+    if (a) return ok({ nama: savedAkun?.nama || a.nama, peran: savedAkun?.peran || a.peran, email: a.email }, "");
+    fail("Email atau kata sandi tidak sesuai.");
   });
 };
 </script>

@@ -53,7 +53,7 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261130h8"></script>
+<script src="assets/js/app.js?v=20261215api1"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
@@ -63,13 +63,25 @@ window.pageInit = function () {
     .map(c => `<li><span class="ci">${ic(c[0])}</span><div><b>${c[1]}</b><span>${c[2]}</span></div></li>`).join("");
   $("#gmaps").href = s.maps;
 
-  $("#f").addEventListener("submit", e => {
+  $("#f").addEventListener("submit", async e => {
     e.preventDefault();
     const v = id => $("#" + id).value.trim();
     const err = !v("nama") ? "Nama lengkap wajib diisi." : !/^\S+@\S+\.\S+$/.test(v("email")) ? "Masukkan alamat email yang valid." : v("pesan").length < 10 ? "Pesan minimal 10 karakter." : "";
     if (err) { $("#msg").innerHTML = `<div class="alert err">${err}</div>`; return; }
+    const payload = { nama: v("nama"), email: v("email"), topik: v("topik"), pesan: v("pesan") };
+    if (api.online) {
+      try {
+        await api.req("/public/pesan", { method: "POST", noAuth: true, body: JSON.stringify(payload) });
+        e.target.reset();
+        $("#msg").innerHTML = `<div class="alert ok">Terima kasih, pesan Anda sudah terkirim dan tersimpan di sistem prodi.</div>`;
+        return;
+      } catch (er) {
+        $("#msg").innerHTML = `<div class="alert err">${esc(er.message || "Gagal mengirim pesan.")}</div>`;
+        return;
+      }
+    }
     const list = store.get("admin_pesan", null) || [];
-    list.unshift({ id: Date.now(), nama: v("nama"), email: v("email"), topik: v("topik"), pesan: v("pesan"), tanggal: new Date().toISOString().slice(0, 10), baca: false });
+    list.unshift({ id: Date.now(), ...payload, tanggal: new Date().toISOString().slice(0, 10), baca: false });
     store.set("admin_pesan", list);
     e.target.reset();
     $("#msg").innerHTML = `<div class="alert ok">Terima kasih, pesan Anda sudah terkirim.</div>`;

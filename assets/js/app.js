@@ -2,9 +2,92 @@
 const D = window.UNMEKA;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ---------- Jembatan API Laravel + fallback localStorage ---------- */
+const API_DATA = {};
+const CONFIG_KEYS = new Set(["admin_pengaturan", "admin_profil_misi", "admin_ta", "admin_lulusan", "admin_lab", "admin_pmb", "admin_struktur_bagan", "admin_dash_v2"]);
+const api = {
+  base: (() => {
+    const meta = document.querySelector('meta[name="unmeka-api"]')?.content?.trim();
+    if (window.UNMEKA_API) return String(window.UNMEKA_API).replace(/\/+$/, "");
+    if (meta) return meta.replace(/\/+$/, "");
+    if (/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) return "http://127.0.0.1:8000/api";
+    return "";
+  })(),
+  online: false,
+  token() { try { return sessionStorage.getItem("unmeka_token") || ""; } catch { return ""; } },
+  async req(path, opts = {}) {
+    if (!this.base) throw new Error("API nonaktif");
+    const headers = { Accept: "application/json", ...(opts.body ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) };
+    const tok = this.token();
+    if (tok && !opts.noAuth) headers.Authorization = `Bearer ${tok}`;
+    const res = await fetch(this.base + path, { ...opts, headers });
+    const text = await res.text();
+    let json = {};
+    try { json = text ? JSON.parse(text) : {}; } catch {}
+    if (!res.ok) {
+      const firstErr = json.errors ? Object.values(json.errors).flat()[0] : "";
+      const err = new Error(firstErr || json.message || `Permintaan gagal (${res.status})`);
+      err.status = res.status; err.data = json;
+      throw err;
+    }
+    return json;
+  },
+  applyBootstrap(payload) {
+    const { configs, user, ...collections } = payload || {};
+    Object.entries(collections).forEach(([k, v]) => { API_DATA[k] = v; });
+    if (configs && typeof configs === "object") {
+      Object.entries(configs).forEach(([k, v]) => { API_DATA[k] = v; });
+    }
+    if (user) {
+      try { sessionStorage.setItem("unmeka_sesi", JSON.stringify({ nama: user.nama, peran: user.peran, email: user.email })); } catch {}
+    }
+    const cfgSite = API_DATA.admin_pengaturan;
+    if (cfgSite && typeof cfgSite === "object") {
+      Object.entries(cfgSite).forEach(([k, v]) => { if (k === "wa" || (typeof v === "string" && v.trim())) D.site[k] = v.trim(); });
+    }
+  },
+  async hydrate() {
+    if (!this.base) return;
+    const isAdmin = location.pathname.includes("/admin/");
+    const isLogin = /\/admin\/(index\.html)?$/i.test(location.pathname);
+    try {
+      if (isAdmin && !isLogin) {
+        if (!this.token()) return;
+        const data = await this.req("/admin/bootstrap");
+        this.applyBootstrap(data);
+        this.online = true;
+      } else if (!isLogin) {
+        const data = await this.req("/bootstrap", { noAuth: true });
+        this.applyBootstrap(data);
+        this.online = true;
+      }
+    } catch (err) {
+      if (isAdmin && !isLogin && (err.status === 401 || err.status === 403)) {
+        try { sessionStorage.removeItem("unmeka_sesi"); sessionStorage.removeItem("unmeka_token"); } catch {}
+        location.replace("index.html");
+      }
+    }
+  },
+};
+
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  get(k, d) {
+    if (api.online && k in API_DATA) return API_DATA[k] === null ? d : API_DATA[k];
+    try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; }
+  },
+  set(k, v) {
+    if (api.online) {
+      API_DATA[k] = v;
+      if (CONFIG_KEYS.has(k) && api.token()) {
+        api.req(`/admin/configs/${encodeURIComponent(k)}`, { method: "PUT", body: JSON.stringify({ value: v }) })
+          .then(res => { if (res && "value" in res) API_DATA[k] = res.value; })
+          .catch(() => {});
+      }
+      return true;
+    }
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; }
+  },
 };
 /* terapkan pengaturan website dari panel Super Admin bila sudah diubah */
 try {
@@ -135,8 +218,8 @@ const rpsSeed = () => Object.entries(D.kurikulum).flatMap(([s, list]) => list.ma
 try { const st = store.get("admin_rps", null); if (st && !store.get("rps_contoh_v2", false)) { RPS_CONTOH.forEach(c => { const r = st.find(x => x.nama === c.nama); if (r && !r.file && (!r.url || r.contoh)) { r.url = c.url; r.contoh = true; if (!r.kode) r.kode = c.kode; } }); store.set("admin_rps", st); store.set("rps_contoh_v2", true); } } catch {}
 /* data mata kuliah: dipakai halaman Kurikulum dan RPS, dikelola di menu Mata Kuliah dan RPS */
 const getRps = () => (store.get("admin_rps", null) || rpsSeed()).map(r => ({ ...r, semester: +r.semester, sks: +r.sks, bidang: r.bidang || bidangDari(r.nama), jenis: r.jenis || jenisDari(r.nama) })).sort((a, b) => a.semester - b.semester || a.nama.localeCompare(b.nama));
-/* gambar bisa berupa berkas di assets/img atau hasil unggahan (data URL) */
-const SRC = f => /^data:/.test(f) ? f : IMG(f);
+/* gambar bisa berupa berkas di assets/img, URL storage backend, atau data URL */
+const SRC = f => !f ? "" : /^(data:|https?:\/\/|\/)/.test(f) ? f : IMG(f);
 
 /* ---------- Ikon (garis, 24px) ---------- */
 const P = {
@@ -416,7 +499,8 @@ const mgCard = g => `<a class="card mg-card reveal" href="${g.h}"><span class="c
 const annItem = p => { const d = new Date(p.tanggal + "T00:00:00"); return `<a class="ann reveal${p.penting ? " hot" : ""}" href="pengumuman.html?id=${p.id}"><time datetime="${p.tanggal}"><b>${d.getDate()}</b>${BULAN[d.getMonth()].slice(0, 3)} ${d.getFullYear()}</time><span class="ann-b"><span class="ann-k">${esc(p.kategori)}${p.penting ? "<em>Penting</em>" : ""}</span><b>${esc(p.judul)}</b></span>${ic("arrow")}</a>`; };
 const newsCard = b => `<a class="card news-card reveal" href="berita.html?id=${b.id}"><div class="thumb">${thumb(b)}</div><div class="body"><div class="meta"><span class="tag">${esc(b.kategori)}</span><span>${fmtDate(b.tanggal)}</span></div><h3>${esc(b.judul)}</h3><p>${esc(b.ringkas)}</p></div></a>`;
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  await api.hydrate();
   mountLayout(); initChrome(); initSearch();
   if (window.pageInit) window.pageInit();
   accordion(); observeReveal();

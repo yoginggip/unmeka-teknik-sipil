@@ -13,8 +13,8 @@
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261130h8"></script>
-<script src="admin.js?v=20261117h5"></script>
+<script src="../assets/js/app.js?v=20261215api1"></script>
+<script src="admin.js?v=20261215api1"></script>
 <script>
 window.pageInit = function () {
   if (!shell("Kelola Halaman", "")) return;
@@ -123,7 +123,7 @@ window.pageInit = function () {
       </form>`;
     bindBack();
     $("#go-str").onclick = openStruktur;
-    $("#f-profil").addEventListener("submit", e => {
+    $("#f-profil").addEventListener("submit", async e => {
       e.preventDefault();
       const isi = $("#ep-isi").value.trim(), visi = $("#ep-visi").value.trim();
       const mList = $("#ep-misi").value.split("\n").map(x => x.trim()).filter(Boolean);
@@ -132,9 +132,15 @@ window.pageInit = function () {
       const p1 = list.find(x => x.id === 1), p2 = list.find(x => x.id === 2);
       if (p1) Object.assign(p1, { isi, diubah: today() });
       if (p2) Object.assign(p2, { isi: visi, diubah: today() });
+      if (api.online) {
+        try {
+          if (p1) await api.req("/admin/resources/halaman/1", { method: "PUT", body: JSON.stringify(p1) });
+          if (p2) await api.req("/admin/resources/halaman/2", { method: "PUT", body: JSON.stringify(p2) });
+        } catch (err) { return toast(err.message || "Gagal menyimpan profil ke server."); }
+      }
       db.save("admin_halaman", list);
       store.set("admin_profil_misi", mList);
-      logAct("Mengubah", "Halaman", "Profil Program Studi, Visi & Misi");
+      if (!api.online) logAct("Mengubah", "Halaman", "Profil Program Studi, Visi & Misi");
       toast("Profil, Visi & Misi disimpan.");
     });
   }

@@ -23,8 +23,8 @@
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261130h8"></script>
-<script src="admin.js?v=20261130h9"></script>
+<script src="../assets/js/app.js?v=20261215api1"></script>
+<script src="admin.js?v=20261215api1"></script>
 <script>
 window.pageInit = function () {
   if (!shell("Pesan Masuk", `
@@ -110,7 +110,10 @@ window.pageInit = function () {
     const all = db.all("admin_pesan");
     const m = all.find(x => x.id === id);
     if (!m) return;
-    if (!m.baca) { m.baca = true; db.save("admin_pesan", all); draw(); }
+    if (!m.baca) {
+      m.baca = true; db.save("admin_pesan", all); draw();
+      if (api.online) api.req(`/admin/pesan/${id}/read`, { method: "PATCH" }).catch(() => {});
+    }
 
     const defaultReply = `Yth. ${m.nama},\n\nTerima kasih telah menghubungi Program Studi S1 Teknik Sipil Universitas Nusa Megarkencana.\n\nTerkait pertanyaan Anda mengenai ${m.topik}, berikut informasi yang dapat kami sampaikan:\n\n\nHormat kami,\n${sesi()?.nama || "Admin Program Studi Teknik Sipil"}\nUniversitas Nusa Megarkencana`;
 
@@ -139,20 +142,28 @@ window.pageInit = function () {
         </div>
       </form>`, "form");
 
-    const saveReply = openEmail => {
+    const saveReply = async openEmail => {
       const txt = $("#r-txt").value.trim();
       if (txt.length < 5) { $("#rerr").innerHTML = '<div class="alert err">Tulis isi balasan minimal 5 karakter.</div>'; return false; }
       const list = db.all("admin_pesan");
       const target = list.find(x => x.id === id);
-      if (target) {
-        target.baca = true;
-        target.dibalas = true;
-        target.balasan = txt;
-        target.tglBalas = today();
-        target.olehBalas = sesi()?.nama || "Administrator";
-        db.save("admin_pesan", list);
+      if (api.online) {
+        try {
+          const res = await api.req(`/admin/pesan/${id}/reply`, { method: "POST", body: JSON.stringify({ balasan: txt }) });
+          if (target) Object.assign(target, res.data);
+          db.save("admin_pesan", list);
+        } catch (err) { $("#rerr").innerHTML = `<div class="alert err">${esc(err.message || "Gagal menyimpan balasan.")}</div>`; return false; }
+      } else {
+        if (target) {
+          target.baca = true;
+          target.dibalas = true;
+          target.balasan = txt;
+          target.tglBalas = today();
+          target.olehBalas = sesi()?.nama || "Administrator";
+          db.save("admin_pesan", list);
+        }
+        logAct("Membalas", "Pesan", `${m.nama} (${m.topik})`);
       }
-      logAct("Membalas", "Pesan", `${m.nama} (${m.topik})`);
       draw();
       if (openEmail) {
         const subj = encodeURIComponent(`Re: ${m.topik} - Teknik Sipil UNMEKA`);
@@ -172,16 +183,20 @@ window.pageInit = function () {
 
   $("#mq").addEventListener("input", draw);
   $("#ms-chips").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { filter = b.dataset.g; draw(); } });
-  $("#tb").addEventListener("click", e => {
+  $("#tb").addEventListener("click", async e => {
     const b = e.target.closest("[data-a]"); if (!b) return;
     const id = +b.dataset.id;
     if (b.dataset.a === "open") openMsg(id);
     else if (confirm("Hapus pesan ini? Tindakan ini tidak dapat dibatalkan.")) {
       const all = db.all("admin_pesan");
       const gone = all.find(r => r.id === id);
+      if (api.online) {
+        try { await api.req(`/admin/pesan/${id}`, { method: "DELETE" }); }
+        catch (err) { return toast(err.message || "Gagal menghapus pesan."); }
+      }
       db.save("admin_pesan", all.filter(r => r.id !== id));
       draw(); toast("Pesan dihapus.");
-      if (gone) logAct("Menghapus", "Pesan", `${gone.nama} (${gone.topik})`);
+      if (!api.online && gone) logAct("Menghapus", "Pesan", `${gone.nama} (${gone.topik})`);
     }
   });
   draw();

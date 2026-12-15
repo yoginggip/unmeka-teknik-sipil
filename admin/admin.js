@@ -18,10 +18,23 @@ const SEED = {
   admin_prestasi: () => D.prestasi.map((p, i) => ({ id: i + 1, ...p })),
   admin_struktur: () => strukturSeed(),
 };
+const API_EP = {
+  admin_berita: "/admin/resources/berita",
+  admin_pengumuman: "/admin/resources/pengumuman",
+  admin_lowongan: "/admin/resources/lowongan",
+  admin_galeri: "/admin/resources/galeri",
+  admin_dosen: "/admin/resources/dosen",
+  admin_struktur: "/admin/resources/struktur",
+  admin_rps: "/admin/resources/rps",
+  admin_unduhan: "/admin/resources/unduhan",
+  admin_prestasi: "/admin/resources/prestasi",
+  admin_halaman: "/admin/resources/halaman",
+  admin_akun: "/admin/users",
+};
 const db = {
   all(k) { let v = store.get(k, null); if (!v) { v = SEED[k](); store.set(k, v); } return v; },
   /* mengembalikan false bila penyimpanan browser penuh */
-  save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  save(k, v) { if (api.online) { API_DATA[k] = v; return true; } try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
 };
 /* perkecil gambar agar muat di localStorage; latar putih untuk PNG transparan.
    ratio (lebar/tinggi) memotong bagian tengah gambar ke rasio baku, mis. 4/3 untuk galeri */
@@ -72,7 +85,12 @@ function shell(title, body) {
     <div class="main"><header class="top"><div style="display:flex;gap:10px;align-items:center"><button class="icon-btn menu-btn" id="mb" aria-label="Menu">${ic("menu")}</button><h1>${title}</h1></div>
       <div class="who">${avatar(me.nama, 36)}<div><b>${esc(me.nama)}</b><small>${esc(me.peran)}</small></div></div></header>
       <div class="content" id="body">${body}</div></div></div>`;
-  $("#logout").onclick = e => { e.preventDefault(); try { sessionStorage.removeItem("unmeka_sesi"); } catch {} location.href = "index.html"; };
+  $("#logout").onclick = async e => {
+    e.preventDefault();
+    if (api.online && api.token()) { try { await api.req("/auth/logout", { method: "POST" }); } catch {} }
+    try { sessionStorage.removeItem("unmeka_sesi"); sessionStorage.removeItem("unmeka_token"); } catch {}
+    location.href = "index.html";
+  };
   $("#mb").onclick = () => $("#side").classList.toggle("open");
   return !denied;
 }
@@ -190,13 +208,31 @@ function crud(cfg) {
       paint();
     });
     if (cfg.onOpen && item) { cfg.onOpen(item); draw(); }
-    $("#fm").addEventListener("submit", e => {
+    $("#fm").addEventListener("submit", async e => {
       e.preventDefault();
       const data = {}; for (const f of fields) data[f.k] = f.k in imgs ? imgs[f.k] : f.type === "check" ? $("#f_" + f.k).checked : $("#f_" + f.k).value.trim();
       const miss = fields.find(f => f.req && (Array.isArray(data[f.k]) ? !data[f.k].length : !data[f.k]));
       if (miss) return formErr(`Kolom “${miss.label}” wajib diisi.`);
-      const all = db.all(key);
       const saved = cfg.onSave ? cfg.onSave(data, item) : data;
+      if (api.online && API_EP[key]) {
+        const sub = $('#fm [type="submit"]');
+        if (sub) sub.disabled = true;
+        try {
+          const payload = { ...(cfg.toggleStatus && !item ? { status: "Aktif" } : {}), ...(cfg.defaults && !item ? cfg.defaults : {}), ...saved };
+          const res = await api.req(item ? `${API_EP[key]}/${item.id}` : API_EP[key], {
+            method: item ? "PUT" : "POST",
+            body: JSON.stringify(payload),
+          });
+          const all = db.all(key);
+          if (item) { const idx = all.findIndex(r => r.id === item.id); if (idx >= 0) all[idx] = res.data; }
+          else all.unshift(res.data);
+          db.save(key, all);
+          closeModal(); draw(); toast(item ? "Perubahan disimpan ke database." : `${cfg.noun} ditambahkan ke database.`);
+        } catch (err) { formErr(err.message || "Gagal menyimpan ke server."); }
+        finally { if (sub) sub.disabled = false; }
+        return;
+      }
+      const all = db.all(key);
       if (item) Object.assign(all.find(r => r.id === item.id), saved);
       else all.unshift({ id: Date.now(), ...(cfg.toggleStatus ? { status: "Aktif" } : {}), ...(cfg.defaults || {}), ...saved });
       if (!db.save(key, all)) return formErr("Penyimpanan browser penuh. Hapus beberapa gambar atau berkas, atau gunakan tautan, lalu coba lagi.");
@@ -206,19 +242,37 @@ function crud(cfg) {
   };
   $("#aq").addEventListener("input", draw);
   $("#add")?.addEventListener("click", () => form());
-  $("#tb").addEventListener("click", e => {
+  $("#tb").addEventListener("click", async e => {
     const b = e.target.closest("[data-a]"); if (!b) return; const id = +b.dataset.id;
     if (b.dataset.a === "toggle") {
       const all = db.all(key), item = all.find(r => r.id === id);
       if (!item) return;
       if (cfg.canToggle) { const deny = cfg.canToggle(item); if (deny && deny !== true) return toast(deny); }
+      if (api.online && API_EP[key]) {
+        try {
+          const res = await api.req(`${API_EP[key]}/${id}/toggle-status`, { method: "PATCH" });
+          const idx = all.findIndex(r => r.id === id); if (idx >= 0) all[idx] = res.data;
+          db.save(key, all); draw();
+          toast(res.data.status === "Nonaktif" ? `${cfg.noun} dinonaktifkan.` : `${cfg.noun} diaktifkan kembali.`);
+        } catch (err) { toast(err.message || "Gagal mengubah status."); }
+        return;
+      }
       const next = isOff(item) ? "Aktif" : "Nonaktif";
       item.status = next;
       db.save(key, all); draw();
       toast(next === "Nonaktif" ? `${cfg.noun} dinonaktifkan.` : `${cfg.noun} diaktifkan kembali.`);
       if (!cfg.noLog) logAct(next === "Nonaktif" ? "Menonaktifkan" : "Mengaktifkan", cfg.noun, item[fields[0].k]);
     } else if (b.dataset.a === "edit") form(db.all(key).find(r => r.id === id));
-    else if (confirm(`Hapus ${cfg.noun.toLowerCase()} ini? Tindakan ini tidak dapat dibatalkan.`)) { const gone = db.all(key).find(r => r.id === id); db.save(key, db.all(key).filter(r => r.id !== id)); draw(); toast(`${cfg.noun} dihapus.`); if (!cfg.noLog && gone) logAct("Menghapus", cfg.noun, gone[fields[0].k]); }
+    else if (confirm(`Hapus ${cfg.noun.toLowerCase()} ini? Tindakan ini tidak dapat dibatalkan.`)) {
+      if (api.online && API_EP[key]) {
+        try {
+          await api.req(`${API_EP[key]}/${id}`, { method: "DELETE" });
+          db.save(key, db.all(key).filter(r => r.id !== id)); draw(); toast(`${cfg.noun} dihapus.`);
+        } catch (err) { toast(err.message || "Gagal menghapus data."); }
+        return;
+      }
+      const gone = db.all(key).find(r => r.id === id); db.save(key, db.all(key).filter(r => r.id !== id)); draw(); toast(`${cfg.noun} dihapus.`); if (!cfg.noLog && gone) logAct("Menghapus", cfg.noun, gone[fields[0].k]);
+    }
   });
   draw();
   return { draw };
