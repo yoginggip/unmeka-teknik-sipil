@@ -97,6 +97,22 @@ try {
   }
 } catch {}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/* Sanitasi URL & sumber media untuk mencegah javascript:/data:text/html XSS & attribute breakout */
+function rawSafeUrl(u, { allowDocData = false, fallback = "" } = {}) {
+  const s = String(u ?? "").trim();
+  if (!s || /[<>"'\x00-\x1F\x7F]/.test(s)) return fallback;
+  if (/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s)) return s.replace(/\s+/g, "");
+  if (allowDocData && /^data:application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document);base64,[A-Za-z0-9+/=\s]+$/i.test(s)) {
+    return s.replace(/\s+/g, "");
+  }
+  if (/^(javascript|vbscript|data|file):/i.test(s) || s.startsWith("//")) return fallback;
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^(mailto|tel):[^\s<>"']+$/i.test(s)) return s;
+  if (!/(^|\/)\.\.(\/|$)/.test(s.replace(/^\.\.\//, "")) && /^(\.\.\/|\/)?[a-zA-Z0-9_./?=&%#-]+$/.test(s)) return s;
+  return fallback;
+}
+const safeUrl = (u, fallback = "#") => esc(rawSafeUrl(u, { fallback }));
+const safeDocUrl = (u, fallback = "#") => esc(rawSafeUrl(u, { allowDocData: true, fallback }));
 const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const fmtDate = s => { const d = new Date(s + "T00:00:00"); return isNaN(d) ? s : `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; };
 const rupiah = n => "Rp" + Math.round(n).toLocaleString("id-ID");
@@ -126,7 +142,7 @@ const halamanSeed = () => [
 const getHalaman = (all = false) => (store.get("admin_halaman", null) || halamanSeed())
   .map(h => ({ status: "Terbit", ...h, bawaan: h.bawaan ?? (h.id in HALAMAN_BAWAAN), tujuan: h.tujuan || HALAMAN_BAWAAN[h.id] || "" }))
   .filter(h => all || h.status !== "Draf");
-const halamanUrl = h => h.tujuan ? h.tujuan : `halaman.html?id=${h.id}`;
+const halamanUrl = h => h.tujuan ? rawSafeUrl(h.tujuan, { fallback: `halaman.html?id=${+h.id || 0}` }) : `halaman.html?id=${+h.id || 0}`;
 /* dokumen unduhan (pedoman, formulir, akreditasi): dikelola lewat Kelola Halaman -> Unduhan Dokumen */
 const unduhanSeed = () => D.unduhan.map((x, i) => ({ id: i + 1, ...x, file: null }));
 const getUnduhan = () => store.get("admin_unduhan", null) || unduhanSeed();
@@ -176,8 +192,8 @@ const getPmbConfig = () => {
   return { jalur, faq: saved?.faq?.length ? saved.faq : D.faq.map(f => [...f]) };
 };
 const docAction = x => {
-  if (x.file && x.file.data) return `<a class="btn btn-outline btn-sm go" href="${x.file.data}" download="${esc(x.file.nama)}">${ic("download")} Unduh</a>`;
-  if (x.url) return `<a class="btn btn-outline btn-sm go" href="${esc(x.url)}" target="_blank" rel="noopener">${ic(x.jenis === "Tautan" ? "external" : "download")} ${x.jenis === "Tautan" ? "Buka" : "Unduh"}</a>`;
+  if (x.file && x.file.data) return `<a class="btn btn-outline btn-sm go" href="${safeDocUrl(x.file.data)}" download="${esc(x.file.nama)}">${ic("download")} Unduh</a>`;
+  if (x.url) return `<a class="btn btn-outline btn-sm go" href="${safeUrl(x.url)}" target="_blank" rel="noopener">${ic(x.jenis === "Tautan" ? "external" : "download")} ${x.jenis === "Tautan" ? "Buka" : "Unduh"}</a>`;
   return `<span class="na">Segera tersedia</span>`;
 };
 /* struktur organisasi: dikelola lewat Kelola Halaman -> Struktur Organisasi */
@@ -200,7 +216,10 @@ const strukturSeed = () => {
 const getStruktur = () => (store.get("admin_struktur", null) || strukturSeed())
   .map(x => ({ ...x, level: strukturLevelLabel(x.level) }))
   .sort((a, b) => (parseInt(a.level, 10) || 5) - (parseInt(b.level, 10) || 5));
-const getBagan = () => store.get("admin_struktur_bagan", "") || "assets/img/struktur-organisasi.svg";
+const getBagan = () => {
+  const custom = store.get("admin_struktur_bagan", "");
+  return custom ? (SRC(custom) || "assets/img/struktur-organisasi.svg") : "assets/img/struktur-organisasi.svg";
+};
 /* RPS per mata kuliah; awalnya dibentuk dari sebaran kurikulum, kode dan berkas diisi admin.
    Berkas: tautan (url) atau unggahan { nama, data } */
 /* bidang kajian ditebak dari nama mata kuliah bila admin belum mengisinya */
@@ -218,8 +237,15 @@ const rpsSeed = () => Object.entries(D.kurikulum).flatMap(([s, list]) => list.ma
 try { const st = store.get("admin_rps", null); if (st && !store.get("rps_contoh_v2", false)) { RPS_CONTOH.forEach(c => { const r = st.find(x => x.nama === c.nama); if (r && !r.file && (!r.url || r.contoh)) { r.url = c.url; r.contoh = true; if (!r.kode) r.kode = c.kode; } }); store.set("admin_rps", st); store.set("rps_contoh_v2", true); } } catch {}
 /* data mata kuliah: dipakai halaman Kurikulum dan RPS, dikelola di menu Mata Kuliah dan RPS */
 const getRps = () => (store.get("admin_rps", null) || rpsSeed()).map(r => ({ ...r, semester: +r.semester, sks: +r.sks, bidang: r.bidang || bidangDari(r.nama), jenis: r.jenis || jenisDari(r.nama) })).sort((a, b) => a.semester - b.semester || a.nama.localeCompare(b.nama));
-/* gambar bisa berupa berkas di assets/img, URL storage backend, atau data URL */
-const SRC = f => !f ? "" : /^(data:|https?:\/\/|\/)/.test(f) ? f : IMG(f);
+/* gambar bisa berupa berkas di assets/img, URL storage backend, atau data:image/*; bebas karakter atribut HTML */
+const SRC = f => {
+  const s = String(f ?? "").trim();
+  if (!s || /[<>"'\x00-\x1F\x7F]/.test(s)) return "";
+  if (/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s)) return s.replace(/\s+/g, "");
+  if (/^https?:\/\//i.test(s) || (s.startsWith("/") && !s.startsWith("//"))) return rawSafeUrl(s);
+  if (/^[a-zA-Z0-9_./-]+$/.test(s) && !s.includes("..")) return IMG(s);
+  return "";
+};
 
 /* ---------- Ikon (garis, 24px) ---------- */
 const P = {
@@ -262,6 +288,7 @@ const P = {
   briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
 };
@@ -308,12 +335,13 @@ const PAGES = [
 function mountLayout() {
   const cur = location.pathname.split("/").pop() || "index.html";
   const s = D.site;
+  const waNum = String(s.wa || "").replace(/\D/g, "");
   const hdr = $("#site-header");
   if (hdr) hdr.outerHTML = `
   <a class="skip" href="#main">Lewati ke konten utama</a>
   <div class="topbar"><div class="container">
-    <div class="l"><span>${s.fakultas}</span><span>${s.univ}</span></div>
-    <div class="r"><a href="tel:+62274518987">${ic("phone")} ${s.telp}</a><a href="mailto:${s.email}">${ic("mail")} ${s.email}</a><a href="${s.ejournal}" target="_blank" rel="noopener">E-Journal</a></div>
+    <div class="l"><span>${esc(s.fakultas)}</span><span>${esc(s.univ)}</span></div>
+    <div class="r"><a href="tel:+62274518987">${ic("phone")} ${esc(s.telp)}</a><a href="${safeUrl("mailto:" + s.email)}">${ic("mail")} ${esc(s.email)}</a><a href="${safeUrl(s.ejournal)}" target="_blank" rel="noopener">E-Journal</a></div>
   </div></div>
   <header class="header" id="header"><div class="container">
     <a class="brand" href="index.html" aria-label="Beranda Program Studi Teknik Sipil UNMEKA">
@@ -337,19 +365,19 @@ function mountLayout() {
     <div class="f-grid">
       <div class="f-about">
         <a class="brand" href="${BASE}index.html"><img src="${IMG("logo-white-659.png")}" alt="Universitas Nusa Megarkencana" width="165" height="50"></a>
-        <p class="f-tag">${s.tagline}</p>
-        <p>Program Studi Sarjana Teknik Sipil, ${s.fakultas}, ${s.univ}. Menyiapkan sarjana teknik yang terampil merencanakan, merancang, dan membangun infrastruktur.</p>
-        <ul class="f-contact"><li>${ic("pin")}<span>${s.alamat}</span></li><li>${ic("phone")}<a href="tel:+62274518987">${s.telp}</a></li><li>${ic("mail")}<a href="mailto:${s.email}">${s.email}</a></li></ul>
-        <div class="f-soc"><a href="${s.web}" target="_blank" rel="noopener" aria-label="Situs Universitas Nusa Megarkencana">${ic("globe")}</a><a href="mailto:${s.email}" aria-label="Email">${ic("mail")}</a><a href="tel:+62274518987" aria-label="Telepon">${ic("phone")}</a></div>
+        <p class="f-tag">${esc(s.tagline)}</p>
+        <p>Program Studi Sarjana Teknik Sipil, ${esc(s.fakultas)}, ${esc(s.univ)}. Menyiapkan sarjana teknik yang terampil merencanakan, merancang, dan membangun infrastruktur.</p>
+        <ul class="f-contact"><li>${ic("pin")}<span>${esc(s.alamat)}</span></li><li>${ic("phone")}<a href="tel:+62274518987">${esc(s.telp)}</a></li><li>${ic("mail")}<a href="${safeUrl("mailto:" + s.email)}">${esc(s.email)}</a></li></ul>
+        <div class="f-soc"><a href="${safeUrl(s.web)}" target="_blank" rel="noopener" aria-label="Situs Universitas Nusa Megarkencana">${ic("globe")}</a><a href="${safeUrl("mailto:" + s.email)}" aria-label="Email">${ic("mail")}</a><a href="tel:+62274518987" aria-label="Telepon">${ic("phone")}</a></div>
       </div>
       <div><h4>Program Studi</h4><ul>${PAGES.slice(1, 5).map(([h, t]) => `<li><a href="${BASE}${h}">${t}</a></li>`).join("")}<li><a href="${BASE}penelitian.html">Penelitian</a></li><li><a href="${BASE}galeri.html">Galeri</a></li></ul></div>
-      <div><h4>Akademik</h4><ul><li><a href="${BASE}akademik.html">Kurikulum</a></li><li><a href="${BASE}rps.html">RPS Mata Kuliah</a></li><li><a href="${BASE}tugas-akhir.html">Kerja Praktik dan Tugas Akhir</a></li><li><a href="${s.kalender}" target="_blank" rel="noopener">Kalender Akademik</a></li><li><a href="${BASE}unduhan.html">Unduhan Dokumen</a></li></ul></div>
-      <div><h4>Informasi</h4><ul><li><a href="${BASE}pmb.html">Pendaftaran</a></li><li><a href="${BASE}pengumuman.html">Pengumuman</a></li><li><a href="${BASE}berita.html">Berita</a></li><li><a href="${BASE}karier.html">Karier dan Lowongan</a></li><li><a href="${BASE}minigame.html">Simulasi</a></li><li><a href="${s.ejournal}" target="_blank" rel="noopener">E-Journal</a></li><li><a href="${s.web}" target="_blank" rel="noopener">unmeka.ac.id</a></li></ul></div>
+      <div><h4>Akademik</h4><ul><li><a href="${BASE}akademik.html">Kurikulum</a></li><li><a href="${BASE}rps.html">RPS Mata Kuliah</a></li><li><a href="${BASE}tugas-akhir.html">Kerja Praktik dan Tugas Akhir</a></li><li><a href="${safeUrl(s.kalender)}" target="_blank" rel="noopener">Kalender Akademik</a></li><li><a href="${BASE}unduhan.html">Unduhan Dokumen</a></li></ul></div>
+      <div><h4>Informasi</h4><ul><li><a href="${BASE}pmb.html">Pendaftaran</a></li><li><a href="${BASE}pengumuman.html">Pengumuman</a></li><li><a href="${BASE}berita.html">Berita</a></li><li><a href="${BASE}karier.html">Karier dan Lowongan</a></li><li><a href="${BASE}minigame.html">Simulasi</a></li><li><a href="${safeUrl(s.ejournal)}" target="_blank" rel="noopener">E-Journal</a></li><li><a href="${safeUrl(s.web)}" target="_blank" rel="noopener">unmeka.ac.id</a></li></ul></div>
     </div>
-    <div class="f-bottom"><span>&copy; ${new Date().getFullYear()} Program Studi Teknik Sipil, ${s.univ}. Seluruh hak cipta dilindungi.</span><a class="f-admin" href="${BASE}admin/index.html">${ic("user")}Masuk Admin</a><span class="f-mark">Universitas Nusa Megarkencana &middot; Yogyakarta</span></div>
+    <div class="f-bottom"><span>&copy; ${new Date().getFullYear()} Program Studi Teknik Sipil, ${esc(s.univ)}. Seluruh hak cipta dilindungi.</span><a class="f-admin" href="${BASE}admin/index.html">${ic("user")}Masuk Admin</a><span class="f-mark">Universitas Nusa Megarkencana &middot; Yogyakarta</span></div>
   </div></footer>
   <button class="to-top" id="to-top" aria-label="Kembali ke atas">${ic("up")}</button>
-  ${location.pathname.includes("/admin/") ? "" : `<a class="ask-fab" href="${s.wa ? `https://wa.me/${s.wa}?text=${encodeURIComponent("Halo, saya ingin bertanya tentang Program Studi Teknik Sipil UNMEKA.")}` : BASE + "kontak.html"}"${s.wa ? ' target="_blank" rel="noopener"' : ""} aria-label="Tanya seputar Teknik Sipil">${ic("chat")}<span>Tanya Teknik Sipil</span></a>`}
+  ${location.pathname.includes("/admin/") ? "" : `<a class="ask-fab" href="${waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent("Halo, saya ingin bertanya tentang Program Studi Teknik Sipil UNMEKA.")}` : BASE + "kontak.html"}"${waNum ? ' target="_blank" rel="noopener"' : ""} aria-label="Tanya seputar Teknik Sipil">${ic("chat")}<span>Tanya Teknik Sipil</span></a>`}
   <div class="modal sd" id="sd" role="dialog" aria-modal="true" aria-label="Pencarian"><div class="modal-box">
     <div class="sd-in">${ic("search")}<input id="sd-in" placeholder="Cari halaman, dosen, atau berita" autocomplete="off"><kbd>Esc</kbd></div>
     <div class="sd-list" id="sd-list"></div><div class="sd-foot"><kbd>↑</kbd> <kbd>↓</kbd> untuk memilih, <kbd>Enter</kbd> untuk membuka</div></div></div>`;
@@ -488,7 +516,7 @@ const jobLoker = l => {
     </span>
   </a>`;
 };
-const jobCard = l => `<a class="card job-card reveal" href="karier.html?id=${l.id}">${l.poster ? `<div class="jc-poster"><img src="${esc(l.poster)}" alt="Poster ${esc(l.posisi)}" loading="lazy"></div>` : ""}<div class="jc-top"><span class="ci">${ic("briefcase")}</span><span class="tag${l.jenis === "Magang" ? " tag-y" : ""}">${esc(l.jenis)}</span></div><h3>${esc(l.posisi)}</h3><div class="jc-org">${esc(l.instansi)}</div><p>${esc(l.ringkas)}</p><div class="jc-meta"><span>${ic("pin")}${esc(l.lokasi)}</span><span>${ic("clock")}Hingga ${fmtDate(l.batas)}</span></div></a>`;
+const jobCard = l => `<a class="card job-card reveal" href="karier.html?id=${l.id}">${l.poster && SRC(l.poster) ? `<div class="jc-poster"><img src="${esc(SRC(l.poster))}" alt="Poster ${esc(l.posisi)}" loading="lazy"></div>` : ""}<div class="jc-top"><span class="ci">${ic("briefcase")}</span><span class="tag${l.jenis === "Magang" ? " tag-y" : ""}">${esc(l.jenis)}</span></div><h3>${esc(l.posisi)}</h3><div class="jc-org">${esc(l.instansi)}</div><p>${esc(l.ringkas)}</p><div class="jc-meta"><span>${ic("pin")}${esc(l.lokasi)}</span><span>${ic("clock")}Hingga ${fmtDate(l.batas)}</span></div></a>`;
 const MINIGAMES = [
   { h: "jembatan.html", i: "bridge", t: "Uji Jembatan", d: "Rancang jembatan rangka batang dengan anggaran terbatas, lalu uji kekuatannya dengan truk.", tag: "Tiga level" },
   { h: "minigame.html#lab-balok", i: "layers", t: "Lab Balok", d: "Geser beban pada balok dan lihat reaksi tumpuan, gaya lintang, serta momen secara langsung.", tag: "Statika" },

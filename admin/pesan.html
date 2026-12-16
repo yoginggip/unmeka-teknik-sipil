@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261130h10">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261216sec2">
 <style>
 .msg-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;background:var(--bg-soft);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:.86rem}
 .msg-meta small{display:block;font-size:.74rem;color:var(--muted);margin-bottom:2px}
@@ -23,8 +23,8 @@
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261215api1"></script>
-<script src="admin.js?v=20261215api1"></script>
+<script src="../assets/js/app.js?v=20261216sec2"></script>
+<script src="admin.js?v=20261216sec2"></script>
 <script>
 window.pageInit = function () {
   if (!shell("Pesan Masuk", `
@@ -38,7 +38,10 @@ window.pageInit = function () {
     <div class="kpi kpi3" id="ms-kpi"></div>
     <div class="toolbar">
       <label class="search"><span class="sr-only">Cari pesan</span>${ic("search")}<input class="input" id="mq" type="search" placeholder="Cari pengirim, email, topik, atau isi pesan"></label>
-      <div class="fchips" id="ms-chips" style="margin:0"></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="fchips" id="ms-chips" style="margin:0"></div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-csv">${ic("download")} Unduh CSV</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table>
@@ -142,15 +145,17 @@ window.pageInit = function () {
         </div>
       </form>`, "form");
 
-    const saveReply = async openEmail => {
+    const saveReply = async sendEmail => {
       const txt = $("#r-txt").value.trim();
       if (txt.length < 5) { $("#rerr").innerHTML = '<div class="alert err">Tulis isi balasan minimal 5 karakter.</div>'; return false; }
       const list = db.all("admin_pesan");
       const target = list.find(x => x.id === id);
+      let mailStatus = "skipped";
       if (api.online) {
         try {
-          const res = await api.req(`/admin/pesan/${id}/reply`, { method: "POST", body: JSON.stringify({ balasan: txt }) });
+          const res = await api.req(`/admin/pesan/${id}/reply`, { method: "POST", body: JSON.stringify({ balasan: txt, send_email: !!sendEmail }) });
           if (target) Object.assign(target, res.data);
+          mailStatus = res.mail_status || "skipped";
           db.save("admin_pesan", list);
         } catch (err) { $("#rerr").innerHTML = `<div class="alert err">${esc(err.message || "Gagal menyimpan balasan.")}</div>`; return false; }
       } else {
@@ -165,11 +170,17 @@ window.pageInit = function () {
         logAct("Membalas", "Pesan", `${m.nama} (${m.topik})`);
       }
       draw();
-      if (openEmail) {
-        const subj = encodeURIComponent(`Re: ${m.topik} - Teknik Sipil UNMEKA`);
-        const body = encodeURIComponent(txt);
-        location.href = `mailto:${encodeURIComponent(m.email)}?subject=${subj}&body=${body}`;
-        toast("Membuka aplikasi email & menandai pesan sudah dibalas.");
+      if (sendEmail) {
+        if (api.online && mailStatus === "sent") {
+          toast("Balasan berhasil dikirim otomatis ke email pengirim!");
+        } else if (api.online && mailStatus === "logged") {
+          toast("Balasan disimpan & tercatat di log mailer server (isi SMTP di .env untuk pengiriman live).");
+        } else {
+          const subj = encodeURIComponent(`Re: ${m.topik} - Teknik Sipil UNMEKA`);
+          const body = encodeURIComponent(txt);
+          location.href = `mailto:${encodeURIComponent(m.email)}?subject=${subj}&body=${body}`;
+          toast("Membuka aplikasi email & menandai pesan sudah dibalas.");
+        }
       } else {
         toast("Balasan disimpan & pesan ditandai sudah dibalas.");
       }
@@ -180,6 +191,17 @@ window.pageInit = function () {
     $("#rf").addEventListener("submit", e => { e.preventDefault(); saveReply(false); });
     $("#btn-mailto").addEventListener("click", () => saveReply(true));
   };
+
+  $("#btn-csv").addEventListener("click", () => {
+    const all = db.all("admin_pesan");
+    if (!all.length) return toast("Belum ada pesan untuk diunduh.");
+    downloadCsv(
+      `pesan-masuk-unmeka-${today()}.csv`,
+      ["Tanggal", "Nama Pengirim", "Email", "Keperluan", "Status", "Isi Pesan", "Balasan", "Tanggal Balas", "Dibalas Oleh"],
+      all.map(r => [r.tanggal, r.nama, r.email, r.topik, statusOf(r)[1], r.pesan, r.balasan || "", r.tglBalas || "", r.olehBalas || ""])
+    );
+    toast("Berkas CSV pesan masuk diunduh.");
+  });
 
   $("#mq").addEventListener("input", draw);
   $("#ms-chips").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (b) { filter = b.dataset.g; draw(); } });

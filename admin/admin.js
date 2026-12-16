@@ -57,6 +57,20 @@ const authed = () => !!sesi();
 const isSuper = () => sesi()?.peran === "Super Admin";
 function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); }
 
+/* Unduh CSV aman untuk Excel (UTF-8 BOM + proteksi injeksi formula = + - @) */
+function downloadCsv(filename, headers, rows) {
+  const cell = v => {
+    let s = String(v ?? "").replace(/\r?\n/g, " ").trim();
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  const csv = "\uFEFF" + [headers.map(cell).join(","), ...rows.map(r => r.map(cell).join(","))].join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /* catat setiap perubahan konten untuk log aktivitas (UC-11) */
 function logAct(aksi, modul, judul) {
   const all = db.all("admin_log");
@@ -83,16 +97,53 @@ function shell(title, body) {
     <a class="nl" href="../index.html" target="_blank">${ic("globe")}Lihat situs</a>
     <a class="nl" href="#" id="logout">${ic("logout")}Keluar</a></aside>
     <div class="main"><header class="top"><div style="display:flex;gap:10px;align-items:center"><button class="icon-btn menu-btn" id="mb" aria-label="Menu">${ic("menu")}</button><h1>${title}</h1></div>
-      <div class="who">${avatar(me.nama, 36)}<div><b>${esc(me.nama)}</b><small>${esc(me.peran)}</small></div></div></header>
+      <div class="who">${avatar(me.nama, 36)}<div><b>${esc(me.nama)}</b><small>${esc(me.peran)}</small></div><button type="button" class="ibtn pw-btn" id="btn-pw" title="Ubah kata sandi akun">${ic("lock")}<span>Ubah Sandi</span></button></div></header>
       <div class="content" id="body">${body}</div></div></div>`;
   $("#logout").onclick = async e => {
     e.preventDefault();
-    if (api.online && api.token()) { try { await api.req("/auth/logout", { method: "POST" }); } catch {} }
-    try { sessionStorage.removeItem("unmeka_sesi"); sessionStorage.removeItem("unmeka_token"); } catch {}
+    if (api.online && api.token()) { try { await api.req("/auth/logout", { method: "POST" }); } catch { } }
+    try { sessionStorage.removeItem("unmeka_sesi"); sessionStorage.removeItem("unmeka_token"); } catch { }
     location.href = "index.html";
   };
+  $("#btn-pw").onclick = openChangePasswordModal;
   $("#mb").onclick = () => $("#side").classList.toggle("open");
   return !denied;
+}
+
+function openChangePasswordModal() {
+  openModal(`<h2 style="font-size:1.2rem;margin-bottom:6px">Ubah Kata Sandi Akun</h2>
+    <p class="meta" style="margin-bottom:18px">Gunakan minimal 8 karakter. Setelah disimpan, sesi login di perangkat lain otomatis dikeluarkan demi keamanan.</p>
+    <form id="fpw" novalidate>
+      <div id="pwerr"></div>
+      <div class="field"><label for="pw_old">Kata sandi saat ini <span style="color:#c53030">*</span></label><input class="input" id="pw_old" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="pw_new">Kata sandi baru <span style="color:#c53030">*</span></label><input class="input" id="pw_new" type="password" autocomplete="new-password" minlength="8" placeholder="Minimal 8 karakter" required></div>
+      <div class="field"><label for="pw_cfm">Ulangi kata sandi baru <span style="color:#c53030">*</span></label><input class="input" id="pw_cfm" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button>
+        <button class="btn btn-navy" type="submit" id="pw_sub">${ic("check")} Simpan Kata Sandi</button>
+      </div>
+    </form>`, "form");
+  $("#fpw").addEventListener("submit", async e => {
+    e.preventDefault();
+    const oldPw = $("#pw_old").value, newPw = $("#pw_new").value, cfmPw = $("#pw_cfm").value;
+    const showErr = m => { $("#pwerr").innerHTML = `<div class="alert err">${esc(m)}</div>`; };
+    if (!oldPw) return showErr("Kata sandi saat ini wajib diisi.");
+    if (newPw.length < 8) return showErr("Kata sandi baru minimal 8 karakter.");
+    if (newPw !== cfmPw) return showErr("Konfirmasi kata sandi baru tidak cocok.");
+    if (newPw === oldPw) return showErr("Kata sandi baru harus berbeda dari kata sandi saat ini.");
+    if (!api.online) return showErr("Perubahan kata sandi membutuhkan koneksi ke server backend Laravel.");
+    const btn = $("#pw_sub"); btn.disabled = true;
+    try {
+      await api.req("/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ current_password: oldPw, new_password: newPw, new_password_confirmation: cfmPw }),
+      });
+      closeModal();
+      toast("Kata sandi berhasil diperbarui.");
+    } catch (err) {
+      showErr(err.message || "Gagal memperbarui kata sandi.");
+    } finally { btn.disabled = false; }
+  });
 }
 
 /* ---------- CRUD generik ---------- */
@@ -128,16 +179,16 @@ function crud(cfg) {
     const imgs = {}; imgFields.forEach(f => imgs[f.k] = f.type === "images" ? (v[f.k] || []).map(p => [...p]) : f.type === "file" ? v[f.k] || null : v[f.k] || "");
     openModal(`<h2 style="font-size:1.2rem;margin-bottom:20px">${item ? (cfg.noAdd ? "Detail" : "Ubah") : "Tambah"} ${cfg.noun.toLowerCase()}</h2>
       <form id="fm" novalidate><div id="ferr"></div><div class="form-grid">${fields.map(f => {
-        const val = esc(v[f.k] ?? f.def ?? "");
-        const ctl = f.type === "file" ? `<div class="up-file" id="uf_${f.k}"></div><div class="up-act"><label class="btn btn-outline" for="f_${f.k}">Pilih berkas</label><button type="button" class="btn btn-outline" id="r_${f.k}" hidden>Hapus berkas</button></div><input class="sr-only" id="f_${f.k}" type="file" accept="${f.accept || ".pdf,.doc,.docx"}">`
-          : f.type === "images" ? `<div class="um-list" id="m_${f.k}"></div><div class="up-act"><label class="btn btn-outline" for="f_${f.k}">Tambah foto</label></div><input class="sr-only" id="f_${f.k}" type="file" accept="image/jpeg,image/png,image/webp" multiple>`
+      const val = esc(v[f.k] ?? f.def ?? "");
+      const ctl = f.type === "file" ? `<div class="up-file" id="uf_${f.k}"></div><div class="up-act"><label class="btn btn-outline" for="f_${f.k}">Pilih berkas</label><button type="button" class="btn btn-outline" id="r_${f.k}" hidden>Hapus berkas</button></div><input class="sr-only" id="f_${f.k}" type="file" accept="${f.accept || ".pdf,.doc,.docx"}">`
+        : f.type === "images" ? `<div class="um-list" id="m_${f.k}"></div><div class="up-act"><label class="btn btn-outline" for="f_${f.k}">Tambah foto</label></div><input class="sr-only" id="f_${f.k}" type="file" accept="image/jpeg,image/png,image/webp" multiple>`
           : f.type === "image" ? `<div class="up"><img class="up-prev" id="p_${f.k}" alt="Pratinjau" hidden><div class="up-act"><label class="btn btn-outline" for="f_${f.k}">Pilih gambar</label><button type="button" class="btn btn-outline" id="r_${f.k}" hidden>Hapus gambar</button></div><input class="sr-only" id="f_${f.k}" type="file" accept="image/jpeg,image/png,image/webp"></div>`
-          : f.type === "check" ? `<label class="chk"><input type="checkbox" id="f_${f.k}"${v[f.k] === true || v[f.k] === "Ya" ? " checked" : ""}><span>${f.text || f.label}</span></label>`
-          : f.type === "textarea" ? `<textarea class="input" id="f_${f.k}" rows="${f.rows || 4}"${f.ro ? " readonly" : ""}>${val}</textarea>`
-          : f.type === "select" ? `<select class="input" id="f_${f.k}">${f.options.map(o => `<option${String(v[f.k] ?? f.def ?? "") === String(o) ? " selected" : ""}>${o}</option>`).join("")}</select>`
-          : `<input class="input" id="f_${f.k}" type="${f.type || "text"}" value="${val}"${f.ro ? " readonly" : ""}>`;
-        return `<div class="field${f.full ? " full" : ""}"><label for="f_${f.k}">${f.label}${f.req ? ' <span style="color:#c53030">*</span>' : ""}</label>${ctl}${f.help ? `<small class="meta">${f.help}</small>` : ""}</div>`;
-      }).join("")}</div>
+            : f.type === "check" ? `<label class="chk"><input type="checkbox" id="f_${f.k}"${v[f.k] === true || v[f.k] === "Ya" ? " checked" : ""}><span>${f.text || f.label}</span></label>`
+              : f.type === "textarea" ? `<textarea class="input" id="f_${f.k}" rows="${f.rows || 4}"${f.ro ? " readonly" : ""}>${val}</textarea>`
+                : f.type === "select" ? `<select class="input" id="f_${f.k}">${f.options.map(o => `<option${String(v[f.k] ?? f.def ?? "") === String(o) ? " selected" : ""}>${o}</option>`).join("")}</select>`
+                  : `<input class="input" id="f_${f.k}" type="${f.type || "text"}" value="${val}"${f.ro ? " readonly" : ""}>`;
+      return `<div class="field${f.full ? " full" : ""}"><label for="f_${f.k}">${f.label}${f.req ? ' <span style="color:#c53030">*</span>' : ""}</label>${ctl}${f.help ? `<small class="meta">${f.help}</small>` : ""}</div>`;
+    }).join("")}</div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">${cfg.noAdd ? `<button type="button" class="btn btn-outline" onclick="closeModal()">Tutup</button>` : `<button type="button" class="btn btn-outline" onclick="closeModal()">Batal</button><button class="btn btn-navy" type="submit">Simpan</button>`}</div></form>`, "form");
     const formErr = m => { $("#ferr").innerHTML = `<div class="alert err">${m}</div>`; $("#ferr").scrollIntoView({ block: "nearest" }); };
     /* banyak foto: foto pertama menjadi sampul */

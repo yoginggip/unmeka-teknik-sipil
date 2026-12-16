@@ -8,13 +8,13 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261130h10">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261216sec2">
 </head>
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261215api1"></script>
-<script src="admin.js?v=20261215api1"></script>
+<script src="../assets/js/app.js?v=20261216sec2"></script>
+<script src="admin.js?v=20261216sec2"></script>
 <script>
 window.pageInit = function () {
   if (!shell("Kelola Halaman", "")) return;
@@ -72,8 +72,8 @@ window.pageInit = function () {
         },
       ],
       extraAct: r => r.file?.data
-        ? `<a class="ibtn view" href="${r.file.data}" download="${esc(r.file.nama)}">${ic("download")}Unduh</a>`
-        : r.url ? `<a class="ibtn view" href="${esc(r.url)}" target="_blank" rel="noopener">${ic("external")}Buka</a>` : "",
+        ? `<a class="ibtn view" href="${safeDocUrl(r.file.data)}" download="${esc(r.file.nama)}">${ic("download")}Unduh</a>`
+        : r.url ? `<a class="ibtn view" href="${safeUrl(r.url)}" target="_blank" rel="noopener">${ic("external")}Buka</a>` : "",
       fields: [
         { k: "judul", label: "Nama dokumen", req: true, full: true },
         { k: "kat", label: "Kategori", type: "select", options: ["Akademik", "Tugas Akhir", "Formulir", "Akreditasi", "Lainnya"] },

@@ -52,7 +52,61 @@ class ResourceController extends Controller
         return $item->toArray();
     }
 
-    private function preparePayload(string $resource, Request $request): array
+    /**
+     * Kumpulkan seluruh path/URL media unggahan pada satu record untuk pembersihan file yatim.
+     */
+    private function extractMediaRefs(Model $item): array
+    {
+        $refs = [];
+        foreach (['gambar', 'thumb', 'logo', 'poster', 'file_path'] as $col) {
+            if (! empty($item->{$col}) && is_string($item->{$col})) {
+                $refs[] = $item->{$col};
+            }
+        }
+        if (! empty($item->foto)) {
+            if (is_string($item->foto)) {
+                $refs[] = $item->foto;
+            } elseif (is_array($item->foto)) {
+                foreach ($item->foto as $p) {
+                    if (is_array($p) && ! empty($p[0])) {
+                        $refs[] = (string) $p[0];
+                    }
+                }
+            }
+        }
+        if (! empty($item->galeri) && is_array($item->galeri)) {
+            foreach ($item->galeri as $p) {
+                if (is_array($p) && ! empty($p[0])) {
+                    $refs[] = (string) $p[0];
+                }
+            }
+        }
+
+        return $refs;
+    }
+
+    private function safeUrlRule(bool $allowLocalAssets = false): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($allowLocalAssets): void {
+            $u = trim((string) ($value ?? ''));
+            if ($u === '') {
+                return;
+            }
+            if (preg_match('/[<>"\'\x00-\x1F]/', $u) || str_contains($u, '..')) {
+                $fail("Tautan {$attribute} mengandung karakter tidak aman.");
+
+                return;
+            }
+            if ($allowLocalAssets && preg_match('#^assets/[a-zA-Z0-9_./-]+$#', $u)) {
+                return;
+            }
+            if (! preg_match('#^https?://#i', $u) || ! filter_var($u, FILTER_VALIDATE_URL)) {
+                $fail("Tautan {$attribute} harus diawali http:// atau https:// yang valid.");
+            }
+        };
+    }
+
+    private function preparePayload(string $resource, Request $request, ?Model $existing = null): array
     {
         return match ($resource) {
             'berita' => (function () use ($request) {
@@ -67,7 +121,7 @@ class ResourceController extends Controller
                     'galeri' => ['nullable', 'array'],
                     'status' => ['nullable', 'in:Aktif,Nonaktif'],
                 ]);
-                $v['kategori'] = $v['kategori'] ?: 'Kegiatan';
+                $v['kategori'] = ($v['kategori'] ?? '') ?: 'Kegiatan';
                 $v['status'] = $v['status'] ?? 'Aktif';
                 $v['gambar'] = $this->media->persistImageIfDataUrl($v['gambar'] ?? null, 'berita');
                 $v['thumb'] = $this->media->persistImageIfDataUrl($v['thumb'] ?? null, 'berita');
@@ -84,7 +138,7 @@ class ResourceController extends Controller
                     'isi' => ['required', 'string'],
                     'status' => ['nullable', 'in:Aktif,Nonaktif'],
                 ]);
-                $v['kategori'] = $v['kategori'] ?: 'Akademik';
+                $v['kategori'] = ($v['kategori'] ?? '') ?: 'Akademik';
                 $v['penting'] = filter_var($v['penting'] ?? false, FILTER_VALIDATE_BOOLEAN) || ($v['penting'] ?? null) === 'Ya';
                 $v['status'] = $v['status'] ?? 'Aktif';
                 $v['contoh'] = false;
@@ -101,13 +155,13 @@ class ResourceController extends Controller
                     'tanggal' => ['nullable', 'date'],
                     'ringkas' => ['required', 'string'],
                     'syarat' => ['nullable', 'string'],
-                    'tautan' => ['nullable', 'string', 'max:500'],
+                    'tautan' => ['nullable', 'string', 'max:500', $this->safeUrlRule(false)],
                     'logo' => ['nullable', 'string'],
                     'poster' => ['nullable', 'string'],
                     'status' => ['nullable', 'in:Aktif,Nonaktif'],
                 ]);
-                $v['jenis'] = $v['jenis'] ?? 'Kerja';
-                $v['tanggal'] = $v['tanggal'] ?: now()->toDateString();
+                $v['jenis'] = ($v['jenis'] ?? '') ?: 'Kerja';
+                $v['tanggal'] = ($v['tanggal'] ?? '') ?: now()->toDateString();
                 $v['status'] = $v['status'] ?? 'Aktif';
                 $v['contoh'] = false;
                 $v['logo'] = $this->media->persistImageIfDataUrl($v['logo'] ?? null, 'lowongan');
@@ -143,8 +197,8 @@ class ResourceController extends Controller
                     'foto' => ['nullable', 'string'],
                     'status' => ['nullable', 'in:Aktif,Nonaktif'],
                 ]);
-                $v['jabatan'] = $v['jabatan'] ?: 'Dosen Tetap';
-                $v['bidang'] = $v['bidang'] ?: 'Teknik Sipil';
+                $v['jabatan'] = ($v['jabatan'] ?? '') ?: 'Dosen Tetap';
+                $v['bidang'] = ($v['bidang'] ?? '') ?: 'Teknik Sipil';
                 $v['status'] = $v['status'] ?? 'Aktif';
                 $v['foto'] = $this->media->persistImageIfDataUrl($v['foto'] ?? null, 'dosen');
 
@@ -159,7 +213,7 @@ class ResourceController extends Controller
                     'foto' => ['nullable', 'string'],
                     'urutan' => ['nullable', 'integer'],
                 ]);
-                $v['level'] = $v['level'] ?: '5 - Dosen & Laboratorium';
+                $v['level'] = ($v['level'] ?? '') ?: '5 - Dosen & Laboratorium';
                 $v['utama'] = filter_var($v['utama'] ?? false, FILTER_VALIDATE_BOOLEAN);
                 $v['foto'] = $this->media->persistImageIfDataUrl($v['foto'] ?? null, 'struktur');
 
@@ -174,7 +228,7 @@ class ResourceController extends Controller
                     'bidang' => ['nullable', 'string', 'max:80'],
                     'jenis' => ['nullable', 'in:Wajib,Pilihan'],
                     'prasyarat' => ['nullable', 'string', 'max:255'],
-                    'url' => ['nullable', 'string', 'max:500'],
+                    'url' => ['nullable', 'string', 'max:500', $this->safeUrlRule(true)],
                     'file' => ['nullable', 'array'],
                 ]);
                 [$fn, $fs, $fp] = $this->media->persistDocObject($v['file'] ?? null, 'rps');
@@ -182,8 +236,8 @@ class ResourceController extends Controller
                 $v['file_nama'] = $fn;
                 $v['file_ukuran'] = $fs;
                 $v['file_path'] = $fp;
-                $v['bidang'] = $v['bidang'] ?: 'Umum';
-                $v['jenis'] = $v['jenis'] ?: 'Wajib';
+                $v['bidang'] = ($v['bidang'] ?? '') ?: 'Umum';
+                $v['jenis'] = ($v['jenis'] ?? '') ?: 'Wajib';
                 $v['contoh'] = false;
 
                 return $v;
@@ -194,7 +248,7 @@ class ResourceController extends Controller
                     'kat' => ['nullable', 'string', 'max:60'],
                     'jenis' => ['nullable', 'string', 'max:30'],
                     'ket' => ['nullable', 'string'],
-                    'url' => ['nullable', 'string', 'max:500'],
+                    'url' => ['nullable', 'string', 'max:500', $this->safeUrlRule(true)],
                     'file' => ['nullable', 'array'],
                 ]);
                 [$fn, $fs, $fp] = $this->media->persistDocObject($v['file'] ?? null, 'unduhan');
@@ -202,8 +256,8 @@ class ResourceController extends Controller
                 $v['file_nama'] = $fn;
                 $v['file_ukuran'] = $fs;
                 $v['file_path'] = $fp;
-                $v['kat'] = $v['kat'] ?: 'Akademik';
-                $v['jenis'] = $v['jenis'] ?: 'PDF';
+                $v['kat'] = ($v['kat'] ?? '') ?: 'Akademik';
+                $v['jenis'] = ($v['jenis'] ?? '') ?: 'PDF';
                 $v['contoh'] = false;
 
                 return $v;
@@ -220,19 +274,25 @@ class ResourceController extends Controller
 
                 return $v;
             })(),
-            'halaman' => (function () use ($request) {
+            'halaman' => (function () use ($request, $existing) {
                 $v = $request->validate([
                     'judul' => ['required', 'string', 'max:255'],
                     'bagian' => ['nullable', 'string', 'max:60'],
                     'status' => ['nullable', 'in:Terbit,Draf'],
-                    'ringkas' => ['nullable', 'string'],
-                    'isi' => ['nullable', 'string'],
-                    'bawaan' => ['nullable', 'boolean'],
-                    'tujuan' => ['nullable', 'string', 'max:255'],
+                    'ringkas' => ['nullable', 'string', 'max:1000'],
+                    'isi' => ['nullable', 'string', 'max:60000'],
                 ]);
-                $v['bagian'] = $v['bagian'] ?: 'Informasi';
-                $v['status'] = $v['status'] ?: 'Terbit';
+                $v['bagian'] = ($v['bagian'] ?? '') ?: 'Informasi';
+                $v['status'] = ($v['status'] ?? '') ?: 'Terbit';
                 $v['diubah'] = now()->toDateString();
+                // Pertahankan flag bawaan & tujuan asli dari DB; cegah spoofing URL tujuan pada halaman baru
+                if ($existing instanceof HalamanCms) {
+                    $v['bawaan'] = (bool) $existing->bawaan;
+                    $v['tujuan'] = $existing->tujuan;
+                } else {
+                    $v['bawaan'] = false;
+                    $v['tujuan'] = null;
+                }
 
                 return $v;
             })(),
@@ -253,7 +313,7 @@ class ResourceController extends Controller
     public function store(Request $request, string $resource): JsonResponse
     {
         $meta = $this->meta($resource);
-        $data = $this->preparePayload($resource, $request);
+        $data = $this->preparePayload($resource, $request, null);
         /** @var class-string<Model> $cls */
         $cls = $meta['model'];
 
@@ -269,13 +329,16 @@ class ResourceController extends Controller
         /** @var class-string<Model> $cls */
         $cls = $meta['model'];
         $item = $cls::findOrFail($id);
+        $oldMedia = $this->extractMediaRefs($item);
 
-        $data = $this->preparePayload($resource, $request);
+        $data = $this->preparePayload($resource, $request, $item);
         $item->update($data);
+        $fresh = $item->fresh();
 
-        ActivityLog::record($request->user()->name, 'Mengubah', $meta['noun'], $item->{$meta['title']} ?? '');
+        $this->media->cleanupReplacedMedia($oldMedia, $this->extractMediaRefs($fresh));
+        ActivityLog::record($request->user()->name, 'Mengubah', $meta['noun'], $fresh->{$meta['title']} ?? '');
 
-        return response()->json(['data' => $this->serialize($resource, $item->fresh())]);
+        return response()->json(['data' => $this->serialize($resource, $fresh)]);
     }
 
     public function toggleStatus(Request $request, string $resource, int $id): JsonResponse
@@ -311,8 +374,10 @@ class ResourceController extends Controller
             return response()->json(['message' => 'Halaman bawaan tidak dapat dihapus.'], 422);
         }
 
+        $oldMedia = $this->extractMediaRefs($item);
         $title = $item->{$meta['title']} ?? '';
         $item->delete();
+        $this->media->cleanupReplacedMedia($oldMedia, []);
 
         ActivityLog::record($request->user()->name, 'Menghapus', $meta['noun'], $title);
 

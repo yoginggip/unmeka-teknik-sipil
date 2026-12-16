@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BackupController;
 use App\Http\Controllers\Api\BootstrapController;
 use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\LogController;
@@ -23,6 +24,7 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::middleware(['auth:sanctum', 'active.admin'])->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
 
     Route::get('/admin/bootstrap', [BootstrapController::class, 'adminData']);
     Route::post('/admin/upload', [UploadController::class, 'store']);
@@ -53,5 +55,6 @@ Route::middleware(['auth:sanctum', 'active.admin'])->group(function () {
         Route::delete('/admin/users/{id}', [UserController::class, 'destroy']);
 
         Route::get('/admin/logs', [LogController::class, 'index']);
+        Route::get('/admin/backup', [BackupController::class, 'download'])->middleware('throttle:6,1');
     });
 });

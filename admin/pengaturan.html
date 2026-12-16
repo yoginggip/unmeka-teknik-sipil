@@ -8,17 +8,21 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicon-32x32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261130h10">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261117h3"><link rel="stylesheet" href="admin.css?v=20261216sec2">
 </head>
 <body>
 <div id="app"></div>
 <script src="../assets/js/data.js?v=20261116zz9"></script>
-<script src="../assets/js/app.js?v=20261215api1"></script>
-<script src="admin.js?v=20261215api1"></script>
+<script src="../assets/js/app.js?v=20261216sec2"></script>
+<script src="admin.js?v=20261216sec2"></script>
 <script>
 window.pageInit = function () {
-  if (!shell("Pengaturan Website", `<div class="card" style="max-width:820px"><form id="ps" novalidate><div id="perr"></div><div class="form-grid" id="pf"></div>
-    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn btn-navy" type="submit">Simpan pengaturan</button></div></form></div>`)) return;
+  if (!shell("Pengaturan Website", `<div class="card" style="max-width:820px;margin-bottom:18px"><form id="ps" novalidate><div id="perr"></div><div class="form-grid" id="pf"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn btn-navy" type="submit">Simpan pengaturan</button></div></form></div>
+    <div class="card" style="max-width:820px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px">
+      <div><h2 style="font-size:1.02rem;margin-bottom:4px">Cadangan Data Website (Backup JSON)</h2><p class="meta" style="margin:0">Unduh salinan lengkap seluruh konten, RPS, galeri, pesan masuk, dan konfigurasi halaman (tanpa kredensial kata sandi).</p></div>
+      <button type="button" class="btn btn-outline" id="btn-bk">${ic("download")} Unduh Backup JSON</button>
+    </div>`)) return;
   const s = Object.assign({}, D.site, store.get("admin_pengaturan", {}));
   const F = [["prodi", "Nama program studi"], ["fakultas", "Fakultas"], ["kaprodi", "Ketua program studi"], ["akreditasi", "Akreditasi"], ["telp", "Telepon"], ["email", "Email", "email"],
     ["wa", "WhatsApp PMB (format 62812...)"], ["daftar", "Tautan situs PMB", "url"], ["alamat", "Alamat", "textarea"]];
@@ -28,7 +32,27 @@ window.pageInit = function () {
     const v = {}; F.forEach(([k]) => v[k] = $("#p_" + k).value.trim());
     if (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) { $("#perr").innerHTML = '<div class="alert err">Format email tidak valid.</div>'; return; }
     if (v.daftar && !/^https?:\/\//.test(v.daftar)) { $("#perr").innerHTML = '<div class="alert err">Tautan PMB harus diawali http:// atau https://.</div>'; return; }
-    $("#perr").innerHTML = ""; store.set("admin_pengaturan", v); logAct("Mengubah", "Pengaturan", "Pengaturan website"); toast("Pengaturan disimpan.");
+    $("#perr").innerHTML = ""; store.set("admin_pengaturan", v); if (!api.online) logAct("Mengubah", "Pengaturan", "Pengaturan website"); toast("Pengaturan disimpan.");
+  });
+  $("#btn-bk").addEventListener("click", async () => {
+    const btn = $("#btn-bk"); btn.disabled = true;
+    try {
+      const payload = api.online
+        ? await api.req("/admin/backup")
+        : {
+            exported_at: new Date().toISOString(),
+            app: "Program Studi S1 Teknik Sipil UNMEKA (Mode Lokal)",
+            version: 1,
+            data: Object.fromEntries(Object.keys(SEED).filter(k => k !== "admin_akun").map(k => [k, db.all(k)])),
+          };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = `backup-unmeka-teknik-sipil-${today()}.json`; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast("Cadangan data JSON berhasil diunduh.");
+    } catch (err) {
+      toast(err.message || "Gagal mengunduh cadangan data.");
+    } finally { btn.disabled = false; }
   });
 };
 </script>

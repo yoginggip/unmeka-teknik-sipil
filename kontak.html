@@ -42,10 +42,11 @@
       <h2 style="font-size:1.3rem">Kirim pesan</h2>
       <p class="meta" style="margin:6px 0 22px">Kami akan membalas melalui email yang Anda cantumkan.</p>
       <div id="msg" role="status"></div>
-      <div class="field"><label for="nama">Nama lengkap</label><input class="input" id="nama" autocomplete="name" required></div>
-      <div class="field"><label for="email">Email</label><input class="input" id="email" type="email" autocomplete="email" required></div>
+      <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+      <div class="field"><label for="nama">Nama lengkap</label><input class="input" id="nama" autocomplete="name" maxlength="150" required></div>
+      <div class="field"><label for="email">Email</label><input class="input" id="email" type="email" autocomplete="email" maxlength="150" required></div>
       <div class="field"><label for="topik">Keperluan</label><select class="input" id="topik"><option>Informasi pendaftaran</option><option>Informasi akademik</option><option>Kerja sama</option><option>Lainnya</option></select></div>
-      <div class="field"><label for="pesan">Pesan</label><textarea class="input" id="pesan" rows="5" required></textarea></div>
+      <div class="field"><label for="pesan">Pesan</label><textarea class="input" id="pesan" rows="5" maxlength="4000" required></textarea></div>
       <button class="btn btn-navy" type="submit">Kirim pesan</button>
     </form>
   </div>
@@ -53,22 +54,23 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261215api1"></script>
+<script src="assets/js/app.js?v=20261216sec2"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
 window.pageInit = function () {
   const s = D.site;
-  $("#ci").innerHTML = [["pin", "Alamat", s.alamat], ["phone", "Telepon", `<a href="tel:+62274518987">${s.telp}</a>`], ["mail", "Email", `<a href="mailto:${s.email}">${s.email}</a>`], ["building", "Unit", `Program Studi Teknik Sipil, ${s.fakultas}`]]
+  $("#ci").innerHTML = [["pin", "Alamat", esc(s.alamat)], ["phone", "Telepon", `<a href="tel:+62274518987">${esc(s.telp)}</a>`], ["mail", "Email", `<a href="${safeUrl("mailto:" + s.email)}">${esc(s.email)}</a>`], ["building", "Unit", `Program Studi Teknik Sipil, ${esc(s.fakultas)}`]]
     .map(c => `<li><span class="ci">${ic(c[0])}</span><div><b>${c[1]}</b><span>${c[2]}</span></div></li>`).join("");
-  $("#gmaps").href = s.maps;
+  $("#gmaps").href = rawSafeUrl(s.maps, { fallback: "https://www.google.com/maps" });
 
   $("#f").addEventListener("submit", async e => {
     e.preventDefault();
     const v = id => $("#" + id).value.trim();
+    if (v("website")) { $("#msg").innerHTML = `<div class="alert err">Permintaan terdeteksi sebagai spam otomatis.</div>`; return; }
     const err = !v("nama") ? "Nama lengkap wajib diisi." : !/^\S+@\S+\.\S+$/.test(v("email")) ? "Masukkan alamat email yang valid." : v("pesan").length < 10 ? "Pesan minimal 10 karakter." : "";
     if (err) { $("#msg").innerHTML = `<div class="alert err">${err}</div>`; return; }
-    const payload = { nama: v("nama"), email: v("email"), topik: v("topik"), pesan: v("pesan") };
+    const payload = { nama: v("nama"), email: v("email"), topik: v("topik"), pesan: v("pesan"), website: v("website") };
     if (api.online) {
       try {
         await api.req("/public/pesan", { method: "POST", noAuth: true, body: JSON.stringify(payload) });

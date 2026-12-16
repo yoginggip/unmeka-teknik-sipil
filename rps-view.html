@@ -40,7 +40,7 @@
 </div>
 <div class="pv-toast" id="toast" role="status" hidden></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261215api1"></script>
+<script src="assets/js/app.js?v=20261216sec2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 /* Penampil RPS satu layar penuh: halaman PDF, cari teks, zoom, daftar halaman, unduh, dan salin sitasi */
@@ -58,8 +58,10 @@ window.pageInit = async function () {
   $("#st").textContent = `Rencana Pembelajaran Semester · Semester ${r.semester} · ${r.sks} SKS${r.contoh ? " · Contoh, bukan RPS resmi" : ""}`;
   $("#back").href = `rps.html?id=${r.id}`;
   const dl = $("#dl");
-  if (r.file) { dl.href = r.file.data; dl.download = r.file.nama; }
-  else if (r.url) { dl.href = r.url; if (!/^https?:/i.test(r.url)) dl.download = nama; else { dl.target = "_blank"; dl.rel = "noopener"; } }
+  const safeFileHref = r.file ? rawSafeUrl(r.file.data, { allowDocData: true }) : "";
+  const safeLinkHref = r.url ? rawSafeUrl(r.url) : "";
+  if (safeFileHref) { dl.href = safeFileHref; dl.download = r.file.nama; }
+  else if (safeLinkHref) { dl.href = safeLinkHref; if (!/^https?:/i.test(safeLinkHref)) dl.download = nama; else { dl.target = "_blank"; dl.rel = "noopener"; } }
   else dl.hidden = true;
 
   $("#cite").addEventListener("click", async () => {
@@ -73,10 +75,10 @@ window.pageInit = async function () {
   $("#side-t").addEventListener("click", () => { const o = $("#side").classList.toggle("open"); $("#side-t").setAttribute("aria-expanded", o); });
 
   /* sumber dokumen */
-  const isPdfFile = r.file && /\.pdf$/i.test(r.file.nama);
-  const drive = r.url && r.url.match(/drive\.google\.com\/file\/d\/([^/?#]+)/);
-  const localPdf = r.url && !/^https?:/i.test(r.url) && /\.pdf$/i.test(r.url);
-  if (!r.file && !r.url) { pagesEl.innerHTML = `<p class="pv-msg">RPS mata kuliah ini belum diunggah oleh program studi.</p>`; lock(); $("#sb-struktur").innerHTML = '<p class="pvs-na">Belum ada berkas.</p>'; return; }
+  const isPdfFile = !!(safeFileHref && /\.pdf$/i.test(r.file.nama));
+  const drive = safeLinkHref && safeLinkHref.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);
+  const localPdf = safeLinkHref && !/^https?:/i.test(safeLinkHref) && /\.pdf$/i.test(safeLinkHref);
+  if (!safeFileHref && !safeLinkHref) { pagesEl.innerHTML = `<p class="pv-msg">RPS mata kuliah ini belum diunggah oleh program studi.</p>`; lock(); $("#sb-struktur").innerHTML = '<p class="pvs-na">Belum ada berkas.</p>'; return; }
   if (drive) {
     pagesEl.innerHTML = `<iframe class="pv-frame" src="https://drive.google.com/file/d/${drive[1]}/preview" title="Pratinjau RPS ${esc(r.nama)}"></iframe>`;
     lock(); $("#sb-struktur").innerHTML = '<p class="pvs-na">Berkas ditampilkan melalui Google Drive. Gunakan kontrol di dalam pratinjau Drive.</p>'; return;
@@ -90,7 +92,11 @@ window.pageInit = async function () {
   pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   let pdf;
   try {
-    const src = isPdfFile ? { data: Uint8Array.from(atob(r.file.data.split(",")[1]), c => c.charCodeAt(0)) } : { url: r.url };
+    const src = isPdfFile
+      ? (/^data:/i.test(safeFileHref)
+        ? { data: Uint8Array.from(atob(safeFileHref.split(",")[1]), c => c.charCodeAt(0)) }
+        : { url: safeFileHref })
+      : { url: safeLinkHref };
     pdf = await pdfjsLib.getDocument(src).promise;
   } catch { pagesEl.innerHTML = `<p class="pv-msg">Berkas tidak dapat dibuka. Gunakan tombol Unduh PDF.</p>`; lock(); return; }
 

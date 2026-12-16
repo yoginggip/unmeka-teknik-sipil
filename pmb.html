@@ -127,18 +127,20 @@
   </main>
   <div id="site-footer"></div>
   <script src="assets/js/data.js?v=20261116zz9"></script>
-  <script src="assets/js/app.js?v=20261215api1"></script>
+  <script src="assets/js/app.js?v=20261216sec2"></script>
   <script src="assets/js/fx.js?v=20261116i" defer></script>
   <script src="assets/js/flair.js?v=20261102n" defer></script>
   <script>
     window.pageInit = function () {
       const s = D.site, pmb = getPmbConfig(), JALUR = pmb.jalur, FAQ = pmb.faq;
-      $("#portal").href = s.daftar;
+      const baseDaftar = rawSafeUrl(s.daftar, { fallback: "https://pendaftaran.unmeka.ac.id/" });
+      const regHref = p => safeUrl(baseDaftar.replace(/\/?$/, "/") + "Registrasi/" + p);
+      $("#portal").href = baseDaftar;
       const JI = { transfer: "arrow", ekstensi: "cap", karyawan: "briefcase" };
-      const daftar = j => `<span class="link">Daftar jalur ${j.nama} ${ic("external")}</span>`;
+      const daftar = j => `<span class="link">Daftar jalur ${esc(j.nama)} ${ic("external")}</span>`;
       $("#jalur-list").innerHTML = JALUR.map(j => j.foto
-        ? `<a class="card route reveal" href="${s.daftar}Registrasi/${j.path}" target="_blank" rel="noopener"><div class="ph"><img src="assets/img/${j.foto}" alt="" loading="lazy">${j.potongan ? `<span class="tag">Potongan hingga ${j.potongan * 100}%</span>` : ""}</div><div class="bd"><h3>${j.nama}</h3><p>${esc(j.desk)}</p>${daftar(j)}</div></a>`
-        : `<a class="card jalur reveal" href="${s.daftar}Registrasi/${j.path}" target="_blank" rel="noopener"><div class="ci">${ic(JI[j.id] || "file")}</div><h3>${j.nama}</h3><p>${esc(j.desk)}</p>${daftar(j)}</a>`).join("");
+        ? `<a class="card route reveal" href="${regHref(j.path)}" target="_blank" rel="noopener"><div class="ph"><img src="assets/img/${esc(j.foto)}" alt="" loading="lazy">${j.potongan ? `<span class="tag">Potongan hingga ${j.potongan * 100}%</span>` : ""}</div><div class="bd"><h3>${esc(j.nama)}</h3><p>${esc(j.desk)}</p>${daftar(j)}</div></a>`
+        : `<a class="card jalur reveal" href="${regHref(j.path)}" target="_blank" rel="noopener"><div class="ci">${ic(JI[j.id] || "file")}</div><h3>${esc(j.nama)}</h3><p>${esc(j.desk)}</p>${daftar(j)}</a>`).join("");
 
       /* ---- biaya: kalkulator hanya tampil bila semua jalur sudah berisi biaya resmi ---- */
       const hasFee = JALUR.every(j => [j.daftar, j.spp, j.gedung].every(v => typeof v === "number" && v > 0));
@@ -174,9 +176,9 @@
       <div class="fee-contact">
         <h3>Tanyakan rincian biaya</h3>
         <p>Hubungi bagian PMB untuk informasi biaya terbaru sesuai jalur pendaftaran.</p>
-        <a class="fc-row" href="tel:+62274518987">${ic("phone")}<span><small>Telepon</small>${s.telp}</span></a>
-        <a class="fc-row" href="mailto:${s.email}">${ic("mail")}<span><small>Email</small>${s.email}</span></a>
-        <div class="fc-acts"><a class="btn btn-primary" href="${s.daftar}" target="_blank" rel="noopener">Portal Pendaftaran ${ic("external")}</a><a class="btn btn-light" href="kontak.html">Kirim pertanyaan</a></div>
+        <a class="fc-row" href="tel:+62274518987">${ic("phone")}<span><small>Telepon</small>${esc(s.telp)}</span></a>
+        <a class="fc-row" href="${safeUrl("mailto:" + s.email)}">${ic("mail")}<span><small>Email</small>${esc(s.email)}</span></a>
+        <div class="fc-acts"><a class="btn btn-primary" href="${safeUrl(baseDaftar)}" target="_blank" rel="noopener">Portal Pendaftaran ${ic("external")}</a><a class="btn btn-light" href="kontak.html">Kirim pertanyaan</a></div>
       </div>
     </div>`;
       }
@@ -206,8 +208,8 @@
         steps(3);
         $("#wiz").innerHTML = `<div class="wiz-res">
       ${j.foto ? `<img src="assets/img/${j.foto}" alt="">` : `<div class="ci">${ic(JI[j.id] || "file")}</div>`}
-      <div><span class="label">Rekomendasi untuk kamu</span><h3>Jalur ${j.nama}</h3><p>${esc(j.desk)}</p>
-      <div class="acts"><a class="btn btn-primary btn-sm" href="${s.daftar}Registrasi/${j.path}" target="_blank" rel="noopener">Daftar jalur ${j.nama} ${ic("external")}</a><button class="btn btn-outline btn-sm" id="wcalc">${hasFee ? "Hitung estimasi biaya" : "Info biaya kuliah"}</button></div></div></div>
+      <div><span class="label">Rekomendasi untuk kamu</span><h3>Jalur ${esc(j.nama)}</h3><p>${esc(j.desk)}</p>
+      <div class="acts"><a class="btn btn-primary btn-sm" href="${regHref(j.path)}" target="_blank" rel="noopener">Daftar jalur ${esc(j.nama)} ${ic("external")}</a><button class="btn btn-outline btn-sm" id="wcalc">${hasFee ? "Hitung estimasi biaya" : "Info biaya kuliah"}</button></div></div></div>
       <button class="wiz-back" id="wr">${ic("arrow")} Ulangi pertanyaan</button>`;
         $("#wcalc").onclick = () => { if (hasFee) { $(`input[name=j][value=${j.id}]`).checked = true; calc(); } $("#biaya").scrollIntoView({ behavior: "smooth" }); };
         $("#wr").onclick = () => { path = ["status"]; ask(); };

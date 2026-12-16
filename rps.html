@@ -57,14 +57,14 @@
 </main>
 <div id="site-footer"></div>
 <script src="assets/js/data.js?v=20261116zz9"></script>
-<script src="assets/js/app.js?v=20261215api1"></script>
+<script src="assets/js/app.js?v=20261216sec2"></script>
 <script src="assets/js/fx.js?v=20261116i" defer></script>
 <script src="assets/js/flair.js?v=20261102n" defer></script>
 <script>
 window.pageInit = function () {
   const all = getRps(), PER = 10, qs = new URLSearchParams(location.search);
-  const unduhBtn = r => r.file ? `<a class="btn btn-primary" href="${r.file.data}" download="${esc(r.file.nama)}">${ic("download")} Unduh ${esc(r.file.nama)}</a>`
-    : r.url ? `<a class="btn btn-primary" href="${esc(r.url)}" target="_blank" rel="noopener">${ic("external")} Lihat RPS</a>` : "";
+  const unduhBtn = r => r.file ? `<a class="btn btn-primary" href="${safeDocUrl(r.file.data)}" download="${esc(r.file.nama)}">${ic("download")} Unduh ${esc(r.file.nama)}</a>`
+    : r.url ? `<a class="btn btn-primary" href="${safeUrl(r.url)}" target="_blank" rel="noopener">${ic("external")} Lihat RPS</a>` : "";
 
   /* pratinjau: PDF unggahan dibuka di jendela; tautan Google Drive memakai mode pratinjau Drive; tautan lain dibuka di tab baru */
   const canPv = r => r.file ? /\.pdf$/i.test(r.file.nama) : !!r.url;
@@ -74,21 +74,25 @@ window.pageInit = function () {
       return;
     }
     let src = "";
-    if (r.file) { if (/\.pdf$/i.test(r.file.nama)) src = URL.createObjectURL(await (await fetch(r.file.data)).blob()); }
-    else if (r.url) {
-      const m = r.url.match(/drive\.google\.com\/file\/d\/([^/?#]+)/);
+    if (r.file) {
+      const fUrl = rawSafeUrl(r.file.data, { allowDocData: true });
+      if (fUrl && /\.pdf$/i.test(r.file.nama)) src = URL.createObjectURL(await (await fetch(fUrl)).blob());
+    } else if (r.url) {
+      const cleanU = rawSafeUrl(r.url);
+      if (!cleanU) return;
+      const m = cleanU.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);
       if (m) src = `https://drive.google.com/file/d/${m[1]}/preview`;
-      else if (!/^https?:/i.test(r.url) && /\.pdf$/i.test(r.url)) src = r.url; /* PDF yang tersimpan di situs ini */
-      else { open(r.url, "_blank", "noopener"); return; }
+      else if (!/^https?:/i.test(cleanU) && /\.pdf$/i.test(cleanU)) src = cleanU; /* PDF yang tersimpan di situs ini */
+      else { open(cleanU, "_blank", "noopener"); return; }
     }
     openModal(`<div class="pv"><div class="pv-h"><b>RPS ${esc(r.nama)}</b>${unduhBtn(r).replace("btn btn-primary", "btn btn-outline btn-sm")}</div>
-      ${src ? `<iframe src="${src}" title="Pratinjau RPS ${esc(r.nama)}"></iframe>` : `<p class="pv-na">Pratinjau hanya tersedia untuk berkas PDF. Unduh berkas untuk membukanya.</p>`}</div>`, "wide");
+      ${src ? `<iframe src="${esc(src)}" title="Pratinjau RPS ${esc(r.nama)}"></iframe>` : `<p class="pv-na">Pratinjau hanya tersedia untuk berkas PDF. Unduh berkas untuk membukanya.</p>`}</div>`, "wide");
   };
   /* ikon mata selalu tampil; pudar bila RPS belum dapat dipratinjau */
   /* dapat ditampilkan di penampil: PDF unggahan, PDF di situs ini, atau tautan Google Drive */
   const viewable = r => (r.file && /\.pdf$/i.test(r.file.nama)) || (r.url && (/drive\.google\.com\/file\/d\//.test(r.url) || (!/^https?:/i.test(r.url) && /\.pdf$/i.test(r.url))));
   const eye = r => viewable(r) ? `<a class="rps-eye" href="rps-view.html?id=${r.id}" title="Pratinjau" aria-label="Pratinjau RPS ${esc(r.nama)}">${ic("eye")}</a>`
-    : r.url ? `<a class="rps-eye" href="${esc(r.url)}" target="_blank" rel="noopener" title="Buka RPS" aria-label="Buka RPS ${esc(r.nama)}">${ic("eye")}</a>`
+    : r.url ? `<a class="rps-eye" href="${safeUrl(r.url)}" target="_blank" rel="noopener" title="Buka RPS" aria-label="Buka RPS ${esc(r.nama)}">${ic("eye")}</a>`
     : `<button class="rps-eye off" data-pv="${r.id}" title="${r.file ? "Pratinjau hanya untuk PDF" : "RPS belum tersedia"}" aria-label="Pratinjau RPS ${esc(r.nama)}">${ic("eye")}</button>`;
   document.addEventListener("click", e => { const b = e.target.closest("[data-pv]"); if (b) preview(all.find(x => x.id === +b.dataset.pv)); });
 
